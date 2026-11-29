@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+body {
+  background-color: #F4F6F9;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+@import "tailwindcss";
+
+body {
+  background-color: #F4F6F9;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Scrollbar discreto para menús laterales oscuros */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+}
+.sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+}
