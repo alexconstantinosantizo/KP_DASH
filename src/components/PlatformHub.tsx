@@ -1,220 +1,155 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import {
-  Users,
-  Wallet,
-  BarChart3,
-  ArrowRight,
-  LogOut,
-  HelpCircle,
+  ArrowUpRight, BarChart3, Bell, ChevronRight, CircleHelp, Command,
+  LogOut, Search, Settings2, Users, Wallet, Zap,
 } from 'lucide-react';
+
+const logo = new URL('../assets/KCCORTO.PNG', import.meta.url).href;
 
 interface PlatformHubProps {
   onSelectPlatform: (platform: 'asistencia' | 'nomina') => void;
   onLogout: () => void;
 }
 
-export const PlatformHub: React.FC<PlatformHubProps> = ({
-  onSelectPlatform,
-  onLogout,
-}) => {
+const platforms = [
+  {
+    id: 'asistencia' as const,
+    eyebrow: 'PERSONAL Y OPERACIONES',
+    title: 'Control de trabajadores',
+    description: 'Administra equipos, asistencia, turnos, incidencias y dispositivos biométricos.',
+    metric: '148',
+    metricLabel: 'trabajadores registrados',
+    icon: Users,
+    accent: '#16B8A6',
+    tint: '#E8F8F5',
+    status: 'OPERATIVO',
+  },
+  {
+    id: 'nomina' as const,
+    eyebrow: 'FINANZAS Y COMPENSACIÓN',
+    title: 'KeepCash Nómina',
+    description: 'Gestiona periodos, incidencias, cálculos, recibos y procesos de dispersión.',
+    metric: '94%',
+    metricLabel: 'del periodo calculado',
+    icon: Wallet,
+    accent: '#4267D5',
+    tint: '#EEF2FF',
+    status: 'PERIODO ACTIVO',
+  },
+];
+
+export const PlatformHub: React.FC<PlatformHubProps> = ({ onSelectPlatform, onLogout }) => {
   return (
-    <div className="min-h-screen bg-[#F4F6F9] flex flex-col">
-      {/* Barra superior (Navbar oscura) */}
-      <header className="bg-[#0F172A] text-white px-6 sm:px-10 h-16 flex items-center justify-between border-b border-slate-800">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#1D63ED] flex items-center justify-center font-bold text-lg text-white">
-            K
-          </div>
-          <span className="font-bold text-lg tracking-tight">
-            keep<span className="text-[#38BDF8]">cash</span>
-          </span>
+    <div className="min-h-screen bg-[radial-gradient(ellipse_at_85%_8%,rgba(22,184,166,.16),transparent_32%),radial-gradient(ellipse_at_8%_70%,rgba(200,241,105,.16),transparent_28%),linear-gradient(135deg,#EAF2F0_0%,#F1F0E9_48%,#E9EFF8_100%)] text-[#142235]">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-[248px] flex-col bg-[#101C2C] text-white lg:flex">
+        <div className="flex h-[76px] items-center gap-3 border-b border-white/10 px-6">
+          <img src={logo} alt="KeepCash" className="h-10 w-10 rounded-xl object-contain" />
+          <span className="text-[21px] font-extrabold tracking-[-.06em]">keepcash<span className="text-[#16B8A6]">.</span></span>
         </div>
-
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-md bg-[#0EA5E9] flex items-center justify-center text-xs font-bold text-white">
-              AM
-            </div>
-            <div className="hidden sm:block text-left leading-tight">
-              <p className="text-xs font-semibold text-white">Andrea Morales</p>
-              <p className="text-[11px] text-slate-400">Administradora</p>
-            </div>
+        <div className="px-5 pt-8">
+          <p className="px-3 text-[9px] font-extrabold tracking-[.18em] text-slate-500">ESPACIO DE TRABAJO</p>
+          <div className="mt-3 flex items-center gap-3 rounded-xl border border-[#16B8A6]/20 bg-[#16B8A6]/10 px-3 py-3 text-sm font-semibold text-white">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#16B8A6]/15 text-[#5DE0D1]"><Command size={16} /></span>
+            Centro de plataformas
           </div>
-
-          <button
-            onClick={onLogout}
-            title="Cerrar sesión"
-            className="p-2 rounded-lg border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <LogOut size={16} />
+        </div>
+        <div className="mt-auto border-t border-white/10 p-5">
+          <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/[.06] p-3">
+            <div className="grid h-9 w-9 place-items-center rounded-full bg-[#C8F169] text-xs font-extrabold text-[#101C2C]">AM</div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-white">Andrea Morales</p>
+              <p className="mt-0.5 text-[10px] text-slate-400">Administradora</p>
+            </div>
+            <Settings2 size={15} className="text-slate-500" />
+          </div>
+          <button onClick={onLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/[.06] hover:text-white">
+            <LogOut size={15} /> Cerrar sesión
           </button>
         </div>
-      </header>
+      </aside>
 
-      {/* Contenido principal */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-6 py-12">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-        >
-          <p className="text-xs font-bold tracking-wider text-[#1D63ED] uppercase">
-            KEEP CASH BUSINESS SUITE
-          </p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mt-1.5 tracking-tight">
-            ¿Qué quieres gestionar hoy?
-          </h1>
-          <p className="text-slate-500 text-sm sm:text-base mt-1.5">
-            Selecciona una plataforma para entrar a tu espacio de trabajo.
-          </p>
-        </motion.div>
-
-        {/* Grid de Plataformas Activas */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-9">
-          {/* Tarjeta 1: Control de trabajadores */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.08 }}
-            whileHover={{ y: -3 }}
-            onClick={() => onSelectPlatform('asistencia')}
-            className="group bg-white rounded-xl border border-slate-200/90 border-t-[3px] border-t-[#1D63ED] p-7 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
-          >
+      <div className="lg:pl-[248px]">
+        <header className="sticky top-0 z-10 flex h-[76px] items-center justify-between border-b border-[#E3E8ED] bg-white/90 px-5 backdrop-blur-xl sm:px-8 lg:px-10">
+          <div className="flex items-center gap-3">
+            <img src={logo} alt="KeepCash" className="h-9 w-9 rounded-xl object-contain lg:hidden" />
             <div>
-              <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center">
-                  <Users size={22} />
-                </div>
-                <span className="px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase rounded bg-slate-100 text-slate-600 border border-slate-200/70">
-                  OPERATIVO
-                </span>
-              </div>
-
-              <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase mt-6">
-                PERSONAL Y ASISTENCIA
-              </p>
-              <h2 className="text-xl font-bold text-slate-900 mt-1">
-                Control de trabajadores
-              </h2>
-              <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
-                Personal, registros biométricos, turnos, incidencias y asistencia.
-              </p>
+              <p className="text-[10px] font-bold tracking-[.14em] text-slate-400">KEEP CASH BUSINESS SUITE</p>
+              <p className="mt-0.5 text-sm font-bold text-[#142235]">Centro de plataformas</p>
             </div>
+          </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button aria-label="Buscar" className="kc-focus hidden h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-slate-50 sm:grid"><Search size={17} /></button>
+            <button aria-label="Notificaciones" className="kc-focus relative grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-slate-50"><Bell size={17} /><span className="absolute right-[9px] top-[8px] h-1.5 w-1.5 rounded-full bg-[#16B8A6]" /></button>
+            <div className="hidden h-8 w-px bg-slate-200 sm:block" />
+            <div className="hidden text-right sm:block"><p className="text-xs font-bold text-[#142235]">Andrea Morales</p><p className="text-[10px] text-slate-400">Administradora</p></div>
+            <div className="grid h-9 w-9 place-items-center rounded-full bg-[#DDF5EF] text-xs font-extrabold text-[#167D73]">AM</div>
+          </div>
+        </header>
 
-            <div className="mt-7 pt-5 border-t border-slate-100">
-              <div className="flex items-center gap-6 text-xs text-slate-500 mb-4">
-                <span>
-                  <strong className="text-slate-900 font-bold text-sm">148</strong>{' '}
-                  trabajadores
-                </span>
-                <span>
-                  <strong className="text-slate-900 font-bold text-sm">4</strong>{' '}
-                  dispositivos
-                </span>
+        <main className="mx-auto max-w-[1320px] px-5 py-7 sm:px-8 sm:py-10 lg:px-10">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4 }}
+            className="relative isolate overflow-hidden rounded-[26px] bg-[linear-gradient(118deg,#101C2C_0%,#173B55_56%,#147F79_100%)] px-6 py-8 text-white shadow-[0_20px_55px_rgba(16,28,44,.18)] sm:px-9 sm:py-10">
+            <div className="pointer-events-none absolute -right-12 -top-28 h-72 w-72 rounded-full border-[34px] border-[#C8F169]/15" />
+            <div className="pointer-events-none absolute right-[16%] top-[-5rem] h-64 w-64 rounded-full bg-[#16B8A6]/20 blur-3xl" />
+            <div className="pointer-events-none absolute bottom-[-6rem] right-[30%] h-40 w-40 rounded-full bg-[#C8F169]/15 blur-3xl" />
+            <div className="relative flex flex-col justify-between gap-7 xl:flex-row xl:items-end">
+              <div className="max-w-[720px]">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.08] px-3 py-1.5 text-[9px] font-extrabold tracking-[.16em] text-[#C8F169]">
+                  <Zap size={12} /> TU OPERACIÓN, CONECTADA <span className="text-white/40">/</span> PANEL PRINCIPAL
+                </div>
+                <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-.055em] text-white sm:text-[46px]">¿Qué vamos a poner<br className="hidden sm:block" /> en marcha hoy?</h1>
+                <p className="mt-3 max-w-[570px] text-sm leading-6 text-slate-200/80">Accede a tus plataformas y mantén cada área de la operación avanzando desde un mismo lugar.</p>
               </div>
-
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D63ED]">
-                <span>Abrir plataforma</span>
-                <ArrowRight
-                  size={14}
-                  className="transition-transform duration-200 group-hover:translate-x-1"
-                />
+              <div className="flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-white/[.09] px-3.5 py-2.5 text-xs font-semibold text-white/90 backdrop-blur">
+                <span className="h-2 w-2 rounded-full bg-[#C8F169] shadow-[0_0_0_4px_rgba(200,241,105,.15)]" />
+                Espacio de trabajo activo
               </div>
             </div>
           </motion.div>
 
-          {/* Tarjeta 2: KeepCash Nómina */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.15 }}
-            whileHover={{ y: -3 }}
-            onClick={() => onSelectPlatform('nomina')}
-            className="group bg-white rounded-xl border border-slate-200/90 border-t-[3px] border-t-[#0D9488] p-7 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center">
-                  <Wallet size={22} />
-                </div>
-                <span className="px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase rounded bg-slate-100 text-slate-600 border border-slate-200/70">
-                  NUEVO
-                </span>
-              </div>
-
-              <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase mt-6">
-                NÓMINA Y COMPENSACIÓN
-              </p>
-              <h2 className="text-xl font-bold text-slate-900 mt-1">
-                KeepCash Nómina
-              </h2>
-              <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
-                Cálculo de nómina, deducciones, recibos, dispersión y reportes fiscales.
-              </p>
-            </div>
-
-            <div className="mt-7 pt-5 border-t border-slate-100">
-              <div className="flex items-center gap-6 text-xs text-slate-500 mb-4">
-                <span>
-                  <strong className="text-slate-900 font-bold text-sm">1</strong>{' '}
-                  periodo abierto
-                </span>
-                <span>
-                  <strong className="text-slate-900 font-bold text-sm">94%</strong>{' '}
-                  calculado
-                </span>
-              </div>
-
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9488]">
-                <span>Abrir plataforma</span>
-                <ArrowRight
-                  size={14}
-                  className="transition-transform duration-200 group-hover:translate-x-1"
-                />
-              </div>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* Tarjeta inferior: Próximamente */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.22 }}
-          className="mt-6 bg-white/70 rounded-xl border border-slate-200/80 border-t-[3px] border-t-slate-300 p-7"
-        >
-          <div className="flex items-start justify-between">
-            <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center">
-              <BarChart3 size={22} />
-            </div>
-            <span className="px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase rounded bg-slate-100 text-slate-400 border border-slate-200/60">
-              PRÓXIMAMENTE
-            </span>
+          <div className="mt-9 grid grid-cols-1 gap-5 xl:grid-cols-2">
+            {platforms.map((platform, index) => {
+              const Icon = platform.icon;
+              return (
+                <motion.button key={platform.id} type="button" onClick={() => onSelectPlatform(platform.id)}
+                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4, delay: .08 * index }}
+                  whileHover={{ y: -4 }} whileTap={{ scale: .99 }}
+                  className={`kc-focus group relative flex min-h-[310px] flex-col overflow-hidden rounded-[22px] border p-6 text-left shadow-[0_12px_34px_rgba(16,28,44,.07)] transition-all hover:-translate-y-1 hover:shadow-[0_20px_46px_rgba(16,28,44,.12)] sm:p-8 ${platform.id === "asistencia" ? "border-[#BDE9DF] bg-[linear-gradient(145deg,#FFFFFF_0%,#EFFBF7_58%,#DFF5EC_100%)]" : "border-[#C9D5F5] bg-[linear-gradient(145deg,#FFFFFF_0%,#F2F4FF_58%,#E5EAFE_100%)]"}`}>
+                  <div className="absolute -right-10 -top-12 h-52 w-52 rounded-full opacity-[.10] blur-2xl transition-opacity group-hover:opacity-[.20]" style={{ background: platform.accent }} /><div className="absolute bottom-0 left-0 h-1 w-full opacity-80" style={{ background: `linear-gradient(90deg, ${platform.accent}, transparent 78%)` }} />
+                  <div className="relative flex w-full items-start justify-between">
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl" style={{ background: platform.tint, color: platform.accent }}><Icon size={23} /></span>
+                    <span className="rounded-full border px-3 py-1.5 text-[9px] font-extrabold tracking-[.12em]" style={{ color: platform.accent, borderColor: `${platform.accent}33`, background: platform.tint }}>{platform.status}</span>
+                  </div>
+                  <div className="relative mt-8">
+                    <p className="text-[9px] font-extrabold tracking-[.17em] text-slate-400">{platform.eyebrow}</p>
+                    <h2 className="mt-2 text-[23px] font-semibold tracking-[-.04em] text-[#101C2C] sm:text-[26px]">{platform.title}</h2>
+                    <p className="mt-2 max-w-[440px] text-sm leading-6 text-slate-500">{platform.description}</p>
+                  </div>
+                  <div className="relative mt-auto flex w-full items-end justify-between border-t border-slate-100 pt-6">
+                    <div><p className="text-[26px] font-semibold tracking-[-.05em] text-[#101C2C]">{platform.metric}</p><p className="mt-0.5 text-[11px] text-slate-400">{platform.metricLabel}</p></div>
+                    <span className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition group-hover:gap-3" style={{ background: '#101C2C' }}>Abrir plataforma <ArrowUpRight size={15} /></span>
+                  </div>
+                </motion.button>
+              );
+            })}
           </div>
 
-          <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase mt-6">
-            ANÁLISIS EMPRESARIAL
-          </p>
-          <h2 className="text-xl font-bold text-slate-600 mt-1">
-            Inteligencia de negocio
-          </h2>
-          <p className="text-sm text-slate-400 mt-1">
-            Indicadores consolidados para dirección y finanzas.
-          </p>
-          <p className="text-xs font-semibold text-slate-400 mt-2">
-            En desarrollo
-          </p>
-        </motion.div>
-      </main>
+          <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .22, duration: .4 }}
+            className="mt-5 flex flex-col gap-5 rounded-[20px] border border-[#D5D9EE] bg-[linear-gradient(110deg,rgba(238,242,255,.95),rgba(249,247,255,.92),rgba(255,255,255,.72))] p-6 shadow-[0_8px_24px_rgba(74,85,150,.05)] sm:flex-row sm:items-center sm:justify-between sm:p-7">
+            <div className="flex items-start gap-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#EEF2FF] text-[#6678C9]"><BarChart3 size={21} /></span>
+              <div><div className="flex flex-wrap items-center gap-2"><h3 className="text-base font-semibold text-[#344256]">Inteligencia de negocio</h3><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-extrabold tracking-wider text-slate-400">EN DESARROLLO</span></div><p className="mt-1 text-xs leading-5 text-slate-400">Indicadores consolidados para visualizar el rendimiento de la operación.</p></div>
+            </div>
+            <span className="flex items-center gap-2 text-xs font-semibold text-slate-400">Próximamente <ChevronRight size={15} /></span>
+          </motion.section>
 
-      {/* Botón flotante de ayuda */}
-      <button
-        title="Ayuda y soporte"
-        className="fixed bottom-5 right-5 w-9 h-9 rounded-full bg-[#0F172A] text-white flex items-center justify-center shadow-lg hover:bg-slate-800 transition-colors cursor-pointer"
-      >
-        <HelpCircle size={18} />
-      </button>
+          <footer className="mt-10 flex flex-col gap-3 border-t border-[#CBD8D6] pt-5 text-[10px] font-medium text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <span>KeepCash Business Suite · Un solo espacio, múltiples operaciones.</span>
+            <span className="inline-flex items-center gap-1.5"><CircleHelp size={13} /> Centro de ayuda y soporte</span>
+          </footer>
+        </main>
+      </div>
     </div>
   );
 };
