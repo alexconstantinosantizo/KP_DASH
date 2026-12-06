@@ -62,15 +62,38 @@ export function MisConcesiones() {
   const [evento, setEvento] = useState(() => leerBorrador()?.evento ?? 'cruz-azul-leon');
   const [mensaje, setMensaje] = useState('');
 
+  const generarDescripcion = (nombreProducto: string, nombreConcesion: string) =>
+    nombreProducto.trim() && nombreConcesion.trim()
+      ? `${nombreProducto.trim()} - ${nombreConcesion.trim()}`
+      : '';
+
   const actualizarDatosConcesion = (id: number, campo: keyof DatosConcesion, valor: string) => {
-    setConcesiones((actuales) => actuales.map((item) => item.id === id ? { ...item, datos: { ...item.datos, [campo]: valor } } : item));
+    setConcesiones((actuales) => actuales.map((item) => {
+      if (item.id !== id) return item;
+      const datos = { ...item.datos, [campo]: valor };
+      if (campo === 'concesion') {
+        return {
+          ...item,
+          datos,
+          productos: item.productos.map((producto) => ({
+            ...producto,
+            descripcion: generarDescripcion(producto.nombre, valor),
+          })),
+        };
+      }
+      return { ...item, datos };
+    }));
     setMensaje('');
   };
 
   const actualizarProducto = (concesionId: number, productoId: number, campo: keyof Omit<Producto, 'id'>, valor: string) => {
     setConcesiones((actuales) => actuales.map((item) => item.id === concesionId ? {
       ...item,
-      productos: item.productos.map((producto) => producto.id === productoId ? { ...producto, [campo]: valor } : producto),
+      productos: item.productos.map((producto) => producto.id === productoId ? {
+        ...producto,
+        [campo]: valor,
+        ...(campo === 'nombre' ? { descripcion: generarDescripcion(valor, item.datos.concesion) } : {}),
+      } : producto),
     } : item));
     setMensaje('');
   };
@@ -246,6 +269,8 @@ export function MisConcesiones() {
                               <option value="">Seleccionar...</option>
                               {(campo.key === 'tipoProducto' ? tiposProducto : estadosProducto).map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
                             </select>
+                          ) : campo.key === 'descripcion' ? (
+                            <input type="text" value={producto.descripcion} readOnly placeholder="Se genera automáticamente" className="w-full cursor-not-allowed rounded-md bg-[#F3F5F7] px-2 py-2 text-sm text-[#64748B] outline-none" />
                           ) : (
                             <input type={campo.type ?? 'text'} min={campo.key === 'factor' ? '0.01' : campo.type === 'number' ? '0' : undefined} step={campo.type === 'number' ? '0.01' : undefined} value={producto[campo.key] ?? ''} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} placeholder={campo.key === 'codigoEan' ? 'Opcional' : '—'} className="w-full rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40" />
                           )}
