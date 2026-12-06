@@ -45,7 +45,7 @@ const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: s
   { key: 'nombre', label: 'Nombre', width: '180px' },
   { key: 'descripcion', label: 'Descripción', width: '240px' },
   { key: 'precio', label: 'Precio ($)', width: '110px', type: 'number' },
-  { key: 'precioOriginal', label: 'Precio original ($)', width: '130px', type: 'number' },
+  { key: 'precioOriginal', label: 'Precio original (auto) ($)', width: '150px', type: 'number' },
   { key: 'factor', label: 'Factor', width: '100px', type: 'number' },
   { key: 'categoria', label: 'Categoría', width: '190px' },
   { key: 'tipoProducto', label: 'Tipo de producto', width: '180px' },
@@ -92,6 +92,7 @@ export function MisConcesiones() {
       productos: item.productos.map((producto) => producto.id === productoId ? {
         ...producto,
         [campo]: valor,
+        ...(campo === 'precio' ? { precioOriginal: valor } : {}),
         ...(campo === 'nombre' ? { descripcion: generarDescripcion(valor, item.datos.concesion) } : {}),
       } : producto),
     } : item));
@@ -279,6 +280,8 @@ export function MisConcesiones() {
                             </select>
                           ) : campo.key === 'descripcion' ? (
                             <input type="text" value={producto.descripcion} readOnly placeholder="Se genera automáticamente" className="w-full cursor-not-allowed rounded-md bg-[#F3F5F7] px-2 py-2 text-sm text-[#64748B] outline-none" />
+                          ) : campo.key === 'precioOriginal' ? (
+                            <input type="number" value={producto.precioOriginal} readOnly placeholder="Se llena con el precio" className="w-full cursor-not-allowed rounded-md bg-[#F3F5F7] px-2 py-2 text-sm text-[#64748B] outline-none" />
                           ) : campo.key === 'nombre' ? (
                             <div className="flex min-w-0 items-center gap-1">
                               <input type="text" value={producto.nombre} onChange={(e) => actualizarProducto(item.id, producto.id, 'nombre', e.target.value)} placeholder="Nombre del producto" className="min-w-0 flex-1 rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40" />
