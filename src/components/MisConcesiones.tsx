@@ -5,6 +5,35 @@ type DatosConcesion = { zona: string; ubicacion: string; concesion: string; tipo
 type Producto = { id: number; nombre: string; precio: string; comisionRk: string; keepCash: string; concesionPorcentaje: string; factor: string; imagen: string };
 type Concesion = { id: number; datos: DatosConcesion; productos: Producto[] };
 
+const BORRADOR_KEY = 'keepcash_rk_borrador';
+const ENVIOS_KEY = 'keepcash_rk_envios';
+
+type RegistroEnvio = {
+  id: string;
+  evento: string;
+  estadio: string;
+  concesiones: Concesion[];
+  estado: 'Pendiente de revisión';
+  fecha: string;
+};
+
+const leerBorrador = (): { concesiones: Concesion[]; evento: string } | null => {
+  try {
+    const guardado = localStorage.getItem(BORRADOR_KEY);
+    return guardado ? JSON.parse(guardado) : null;
+  } catch {
+    return null;
+  }
+};
+
+const leerEnvios = (): RegistroEnvio[] => {
+  try {
+    return JSON.parse(localStorage.getItem(ENVIOS_KEY) || '[]');
+  } catch {
+    return [];
+  }
+};
+
 const datosVacios: DatosConcesion = { zona: '', ubicacion: '', concesion: '', tipoPdv: '' };
 const productoVacio = (id: number): Producto => ({ id, nombre: '', precio: '', comisionRk: '', keepCash: '', concesionPorcentaje: '', factor: '', imagen: '' });
 
@@ -19,11 +48,11 @@ const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: s
 ];
 
 export function MisConcesiones() {
-  const [concesiones, setConcesiones] = useState<Concesion[]>([{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
-  const [siguienteConcesionId, setSiguienteConcesionId] = useState(2);
-  const [siguienteProductoId, setSiguienteProductoId] = useState(2);
+  const [concesiones, setConcesiones] = useState<Concesion[]>(() => leerBorrador()?.concesiones ?? [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
+  const [siguienteConcesionId, setSiguienteConcesionId] = useState(() => Math.max(0, ...concesiones.map((item) => item.id)) + 1);
+  const [siguienteProductoId, setSiguienteProductoId] = useState(() => Math.max(0, ...concesiones.flatMap((item) => item.productos.map((producto) => producto.id))) + 1);
   const [busqueda, setBusqueda] = useState('');
-  const [evento, setEvento] = useState('cruz-azul-leon');
+  const [evento, setEvento] = useState(() => leerBorrador()?.evento ?? 'cruz-azul-leon');
   const [mensaje, setMensaje] = useState('');
 
   const actualizarDatosConcesion = (id: number, campo: keyof DatosConcesion, valor: string) => {
@@ -61,8 +90,54 @@ export function MisConcesiones() {
 
   const concesionesFiltradas = concesiones.filter((item) => [item.datos.zona, item.datos.ubicacion, item.datos.concesion, item.datos.tipoPdv, ...item.productos.map((producto) => producto.nombre)].join(' ').toLowerCase().includes(busqueda.toLowerCase()));
 
-  const guardarBorrador = () => setMensaje('Borrador preparado. La conexión para guardar permanentemente se habilitará al integrar el backend.');
-  const enviarRevision = () => setMensaje('Envío de revisión preparado. La conexión de aprobación se habilitará al integrar el backend.');
+  const guardarBorrador = () => {
+    try {
+      localStorage.setItem(BORRADOR_KEY, JSON.stringify({ evento, concesiones, actualizado: new Date().toISOString() }));
+      setMensaje('Borrador guardado en este navegador. Puedes volver y continuar la captura.');
+    } catch {
+      setMensaje('No se pudo guardar el borrador. Revisa el almacenamiento disponible en tu navegador.');
+    }
+  };
+
+  const enviarRevision = () => {
+    const errores: string[] = [];
+    concesiones.forEach((item, index) => {
+      const nombre = item.datos.concesion.trim() || `Concesión ${index + 1}`;
+      if (!item.datos.zona.trim()) errores.push(`${nombre}: falta la zona`);
+      if (!item.datos.ubicacion.trim()) errores.push(`${nombre}: falta la ubicación`);
+      if (!item.datos.concesion.trim()) errores.push(`Concesión ${index + 1}: falta el nombre`);
+      if (!item.datos.tipoPdv.trim()) errores.push(`${nombre}: falta el tipo de PDV`);
+      if (item.productos.length === 0) errores.push(`${nombre}: agrega al menos un producto`);
+      item.productos.forEach((producto, productoIndex) => {
+        const fila = `${nombre}, producto ${productoIndex + 1}`;
+        if (!producto.nombre.trim()) errores.push(`${fila}: falta el nombre del producto`);
+        if (producto.precio.trim() === '' || !Number.isFinite(Number(producto.precio)) || Number(producto.precio) < 0) errores.push(`${fila}: captura un precio válido`);
+      });
+    });
+    if (concesiones.length === 0) errores.push('Agrega al menos una concesión');
+
+    if (errores.length) {
+      setMensaje(`No se puede enviar todavía: ${errores.slice(0, 4).join('; ')}${errores.length > 4 ? ` y ${errores.length - 4} más` : ''}.`);
+      return;
+    }
+
+    try {
+      const registro: RegistroEnvio = {
+        id: `RK-${Date.now()}`,
+        evento: 'Cruz Azul vs León',
+        estadio: 'Estadio Banorte',
+        concesiones: JSON.parse(JSON.stringify(concesiones)),
+        estado: 'Pendiente de revisión',
+        fecha: new Date().toISOString(),
+      };
+      const envios = leerEnvios();
+      localStorage.setItem(ENVIOS_KEY, JSON.stringify([registro, ...envios]));
+      localStorage.removeItem(BORRADOR_KEY);
+      setMensaje('Envío registrado como Pendiente de revisión. KeepCash podrá revisarlo cuando se conecte el módulo administrativo.');
+    } catch {
+      setMensaje('No se pudo registrar el envío en este navegador. Intenta guardar un borrador o revisa el almacenamiento disponible');
+    }
+  };
 
   return (
     <div className="min-w-0 space-y-6">
@@ -163,7 +238,7 @@ export function MisConcesiones() {
       </div>
 
       {mensaje && <div className="rounded-xl border border-[#BDE9DF] bg-[#E8F8F5] px-4 py-3 text-sm font-medium text-[#087F75]">{mensaje}</div>}
-      <p className="text-xs leading-5 text-[#94A3B8]">Esta pantalla es una maqueta funcional de captura. Los datos aún no se guardan permanentemente y los importes calculados se definirán al conectar el backend y validar las fórmulas.</p>
+      <p className="text-xs leading-5 text-[#94A3B8]">Los borradores y envíos se conservan en el almacenamiento de este navegador. No se sincronizan entre dispositivos ni llegan al equipo KeepCash hasta conectar el backend. Las fórmulas se definirán después de validar sus reglas.</p>
     </div>
   );
 }
