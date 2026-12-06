@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, Search, Save, Send, Trash2, FileSpreadsheet, ChevronDown, Store, Package } from 'lucide-react';
 
 type DatosConcesion = { zona: string; ubicacion: string; concesion: string; tipoPdv: string };
-type Producto = { id: number; nombre: string; precio: string; comisionRk: string; keepCash: string; concesionPorcentaje: string; factor: string; imagen: string };
+type Producto = { id: number; nombre: string; descripcion: string; precio: string; precioOriginal: string; factor: string; categoria: string; tipoProducto: string; estado: string; codigoEan: string };
 type Concesion = { id: number; datos: DatosConcesion; productos: Producto[] };
 
 const BORRADOR_KEY = 'keepcash_rk_borrador';
@@ -35,16 +35,22 @@ const leerEnvios = (): RegistroEnvio[] => {
 };
 
 const datosVacios: DatosConcesion = { zona: '', ubicacion: '', concesion: '', tipoPdv: '' };
-const productoVacio = (id: number): Producto => ({ id, nombre: '', precio: '', comisionRk: '', keepCash: '', concesionPorcentaje: '', factor: '', imagen: '' });
+const productoVacio = (id: number): Producto => ({ id, nombre: '', descripcion: '', precio: '', precioOriginal: '', factor: '', categoria: '', tipoProducto: '', estado: 'Activo', codigoEan: '' });
+
+const categorias = ['18 - CERVEZA', '19 - BEBIDAS', '20 - ALIMENTOS', '21 - SNACKS', '22 - VASOS', '23 - DRINKS', '24 - DULCES', '25 - ICEE', '28 - SOUVENIR', '29 - DESTILADO', '30 - EXTRA', '61 - VENTA OFFLINE', '85 - VISA DESCUENTO', '115 - BOTELLA', '140 - PAQUETES', '141 - REGALOS', '142 - PROMOCION'];
+const tiposProducto = ['1 - ALIMENTOS', '2 - BEBIDAS', '3 - DEFAULT'];
+const estadosProducto = ['Activo', 'Inactivo'];
 
 const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: string; type?: string }[] = [
-  { key: 'nombre', label: 'Nombre del producto', width: '220px' },
-  { key: 'precio', label: 'Precio ($)', width: '120px', type: 'number' },
-  { key: 'comisionRk', label: 'Comisión RK (%)', width: '140px', type: 'number' },
-  { key: 'keepCash', label: 'KeepCash (%)', width: '140px', type: 'number' },
-  { key: 'concesionPorcentaje', label: 'Concesión (%)', width: '140px', type: 'number' },
-  { key: 'factor', label: 'Factor', width: '110px', type: 'number' },
-  { key: 'imagen', label: 'Imagen / URL', width: '200px' },
+  { key: 'nombre', label: 'Nombre', width: '180px' },
+  { key: 'descripcion', label: 'Descripción', width: '240px' },
+  { key: 'precio', label: 'Precio ($)', width: '110px', type: 'number' },
+  { key: 'precioOriginal', label: 'Precio original ($)', width: '130px', type: 'number' },
+  { key: 'factor', label: 'Factor', width: '100px', type: 'number' },
+  { key: 'categoria', label: 'Categoría', width: '190px' },
+  { key: 'tipoProducto', label: 'Tipo de producto', width: '180px' },
+  { key: 'estado', label: 'Estado', width: '120px' },
+  { key: 'codigoEan', label: 'Código EAN (opcional)', width: '160px' },
 ];
 
 export function MisConcesiones() {
@@ -111,8 +117,14 @@ export function MisConcesiones() {
       if (item.productos.length === 0) errores.push(`${nombre}: agrega al menos un producto`);
       item.productos.forEach((producto, productoIndex) => {
         const fila = `${nombre}, producto ${productoIndex + 1}`;
-        if (!producto.nombre.trim()) errores.push(`${fila}: falta el nombre del producto`);
+        if (!producto.nombre.trim()) errores.push(`${fila}: falta el nombre`);
+        if (!producto.descripcion.trim()) errores.push(`${fila}: falta la descripción`);
         if (producto.precio.trim() === '' || !Number.isFinite(Number(producto.precio)) || Number(producto.precio) < 0) errores.push(`${fila}: captura un precio válido`);
+        if (producto.precioOriginal.trim() === '' || !Number.isFinite(Number(producto.precioOriginal)) || Number(producto.precioOriginal) < 0) errores.push(`${fila}: captura un precio original válido`);
+        if (producto.factor.trim() === '' || !Number.isFinite(Number(producto.factor)) || Number(producto.factor) <= 0) errores.push(`${fila}: el factor debe ser mayor a cero`);
+        if (!producto.categoria) errores.push(`${fila}: selecciona una categoría`);
+        if (!producto.tipoProducto) errores.push(`${fila}: selecciona el tipo de producto`);
+        if (!producto.estado) errores.push(`${fila}: selecciona el estado`);
       });
     });
     if (concesiones.length === 0) errores.push('Agrega al menos una concesión');
@@ -134,7 +146,7 @@ export function MisConcesiones() {
       const envios = leerEnvios();
       localStorage.setItem(ENVIOS_KEY, JSON.stringify([registro, ...envios]));
       localStorage.removeItem(BORRADOR_KEY);
-      setMensaje('Envío registrado como Pendiente de revisión. KeepCash podrá revisarlo cuando se conecte el módulo administrativo.');
+      setMensaje('Envío registrado como Pendiente de revisión. KeepCash podrá revisarlo desde el módulo administrativo.');
     } catch {
       setMensaje('No se pudo registrar el envío en este navegador. Intenta guardar un borrador o revisa el almacenamiento disponible');
     }
@@ -212,7 +224,7 @@ export function MisConcesiones() {
             </div>
 
             <div className="max-w-full overflow-x-auto">
-              <table className="w-full min-w-[1250px] border-collapse text-left">
+              <table className="w-full min-w-[1700px] border-collapse text-left">
                 <thead><tr className="bg-[#F3F7F8]">
                   <th className="border-y border-r border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">#</th>
                   {camposProducto.map((campo) => <th key={campo.key} style={{ minWidth: campo.width }} className="border-y border-r border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">{campo.label}</th>)}
@@ -224,7 +236,14 @@ export function MisConcesiones() {
                       <td className="border-b border-r border-[#E8EDF0] px-3 py-2 text-xs font-semibold text-[#94A3B8]">{productoIndex + 1}</td>
                       {camposProducto.map((campo) => (
                         <td key={campo.key} className="border-b border-r border-[#E8EDF0] p-1.5">
-                          <input type={campo.type ?? 'text'} min={campo.type === 'number' ? '0' : undefined} step={campo.key === 'precio' ? '0.01' : campo.type === 'number' ? '0.01' : undefined} value={producto[campo.key]} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} placeholder="—" className="w-full rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40" />
+                          {campo.key === 'categoria' || campo.key === 'tipoProducto' || campo.key === 'estado' ? (
+                            <select value={producto[campo.key] || ''} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} className="w-full rounded-md bg-transparent px-2 py-2 text-xs text-[#173B55] outline-none focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40">
+                              <option value="">Seleccionar...</option>
+                              {(campo.key === 'categoria' ? categorias : campo.key === 'tipoProducto' ? tiposProducto : estadosProducto).map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
+                            </select>
+                          ) : (
+                            <input type={campo.type ?? 'text'} min={campo.key === 'factor' ? '0.01' : campo.type === 'number' ? '0' : undefined} step={campo.type === 'number' ? '0.01' : undefined} value={producto[campo.key] ?? ''} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} placeholder={campo.key === 'codigoEan' ? 'Opcional' : '—'} className="w-full rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40" />
+                          )}
                         </td>
                       ))}
                       <td className="border-b border-[#E8EDF0] px-3 py-2"><button type="button" onClick={() => eliminarProducto(item.id, producto.id)} title="Eliminar producto" className="rounded-lg p-2 text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600"><Trash2 size={16} /></button></td>
@@ -233,7 +252,7 @@ export function MisConcesiones() {
                 </tbody>
               </table>
             </div>
-            <div className="border-t border-[#E7EDF0] bg-[#FAFCFC] px-5 py-3 text-xs text-[#64748B]">Los datos de zona, ubicación, concesión y tipo de PDV aplican a todos los productos de este bloque.</div>
+            <div className="border-t border-[#E7EDF0] bg-[#FAFCFC] px-5 py-3 text-xs text-[#64748B]">Los campos siguen la plantilla Venue 6. Todos son obligatorios excepto Código EAN; el factor debe ser mayor a cero. Los datos de zona, ubicación, concesión y tipo de PDV aplican a todos los productos de este bloque.</div>
           </section>
         ))}
       </div>
