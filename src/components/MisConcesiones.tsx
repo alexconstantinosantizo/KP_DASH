@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Search, Save, Send, Trash2, FileSpreadsheet, ChevronDown, Store, Package } from 'lucide-react';
 
 type DatosConcesion = { zona: string; ubicacion: string; concesion: string; tipoPdv: string };
@@ -96,7 +96,7 @@ const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: s
   { key: 'codigoEan', label: 'Código EAN (opcional)', width: '160px' },
 ];
 
-export function MisConcesiones() {
+export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string | null }) {
   const borradorInicial = leerBorrador();
   const [concesiones, setConcesiones] = useState<Concesion[]>(() => borradorInicial?.concesiones ? normalizarConcesiones(borradorInicial.concesiones) : [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
   const [busqueda, setBusqueda] = useState('');
@@ -104,6 +104,17 @@ export function MisConcesiones() {
   const [borradores, setBorradores] = useState<Borrador[]>(() => leerBorradores());
   const [borradorActivoId, setBorradorActivoId] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState('');
+
+  useEffect(() => {
+    if (!borradorAEditar) return;
+    const borrador = leerBorradores().find((item) => item.id === borradorAEditar);
+    if (!borrador) return;
+    setConcesiones(normalizarConcesiones(borrador.concesiones));
+    setEvento(borrador.evento);
+    setBorradorActivoId(borrador.id);
+    setBusqueda('');
+    setMensaje(`Borrador "${borrador.nombre}" abierto para editar. Guarda los cambios cuando termines.`);
+  }, [borradorAEditar]);
 
   const generarDescripcion = (nombreProducto: string, nombreConcesion: string) =>
     nombreProducto.trim() && nombreConcesion.trim()
@@ -276,34 +287,6 @@ export function MisConcesiones() {
           <button type="button" onClick={enviarRevision} className="inline-flex items-center gap-2 rounded-xl bg-[#087F75] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#066A62]"><Send size={16} /> Enviar a revisión</button>
         </div>
       </div>
-
-      <section className="rounded-2xl border border-[#DCE3E8] bg-white p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-bold text-[#173B55]">Mis borradores</h2>
-            <p className="mt-1 text-xs text-[#64748B]">Guarda tu captura y vuelve a abrirla para continuar o editarla después.</p>
-          </div>
-          <span className="rounded-full bg-[#E8F8F5] px-3 py-1 text-xs font-bold text-[#087F75]">{borradores.length} guardado(s)</span>
-        </div>
-        {borradores.length === 0 ? (
-          <p className="rounded-xl bg-[#F8FBFB] px-4 py-3 text-sm text-[#64748B]">Aún no tienes borradores guardados. Usa “Guardar borrador” para guardar la captura actual.</p>
-        ) : (
-          <div className="space-y-2">
-            {borradores.slice().sort((a, b) => b.actualizado.localeCompare(a.actualizado)).map((borrador) => (
-              <div key={borrador.id} className="flex flex-col justify-between gap-3 rounded-xl border border-[#E1E8EC] bg-[#FAFCFC] p-3 sm:flex-row sm:items-center">
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-bold text-[#173B55]">{borrador.nombre}</div>
-                  <div className="mt-1 text-xs text-[#64748B]">{borrador.concesiones.length} concesión(es) · {borrador.concesiones.reduce((total, item) => total + item.productos.length, 0)} producto(s) · {new Date(borrador.actualizado).toLocaleString()}</div>
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  <button type="button" onClick={() => abrirBorrador(borrador)} className="rounded-lg bg-[#087F75] px-3 py-2 text-xs font-bold text-white hover:bg-[#066A62]">{borradorActivoId === borrador.id ? 'Continuar editando' : 'Abrir / editar'}</button>
-                  <button type="button" onClick={() => eliminarBorrador(borrador.id)} title="Eliminar borrador" className="rounded-lg border border-[#E1E8EC] px-3 py-2 text-xs font-semibold text-[#64748B] hover:bg-red-50 hover:text-red-600">Eliminar</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
 
       <div className="rounded-2xl border border-[#DCE7E8] bg-gradient-to-r from-[#E8F8F5] via-white to-[#F3F5F7] p-5">
         <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
