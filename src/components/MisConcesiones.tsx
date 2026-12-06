@@ -172,7 +172,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
     setConcesiones((actuales) => actuales.map((item) => item.id === concesionId ? { ...item, productos: item.productos.filter((producto) => producto.id !== productoId) } : item));
   };
 
-  const concesionesFiltradas = concesiones.filter((item) => [item.datos.zona, item.datos.ubicacion, item.datos.concesion, item.datos.tipoPdv, ...item.productos.map((producto) => producto.nombre)].join(' ').toLowerCase().includes(busqueda.toLowerCase()));
+  const concesionesFiltradas = concesiones.filter((item) => [item.datos.zona, item.datos.ubicacion, item.datos.concesion, ...item.productos.map((producto) => producto.nombre)].join(' ').toLowerCase().includes(busqueda.toLowerCase()));
 
   const guardarBorrador = () => {
     try {
@@ -205,8 +205,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
       if (!item.datos.zona.trim()) errores.push(`${nombre}: falta la zona`);
       if (!item.datos.ubicacion.trim()) errores.push(`${nombre}: falta la ubicación`);
       if (!item.datos.concesion.trim()) errores.push(`Concesión ${index + 1}: falta el nombre`);
-      if (!item.datos.tipoPdv.trim()) errores.push(`${nombre}: falta el tipo de PDV`);
-      if (item.productos.length === 0) errores.push(`${nombre}: agrega al menos un producto`);
+            if (item.productos.length === 0) errores.push(`${nombre}: agrega al menos un producto`);
       item.productos.forEach((producto, productoIndex) => {
         const fila = `${nombre}, producto ${productoIndex + 1}`;
         if (!producto.nombre.trim()) errores.push(`${fila}: falta el nombre`);
@@ -310,12 +309,11 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
               <button type="button" onClick={() => eliminarConcesion(item.id)} title="Eliminar concesión completa" className="inline-flex items-center gap-2 self-start rounded-lg px-3 py-2 text-xs font-semibold text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600 sm:self-auto"><Trash2 size={15} /> Eliminar concesión</button>
             </div>
 
-            <div className="grid gap-3 border-b border-[#E7EDF0] p-5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 border-b border-[#E7EDF0] p-5 sm:grid-cols-2 xl:grid-cols-3">
               {([
                 ['zona', 'Zona', 'Ej. Norte'],
                 ['ubicacion', 'Ubicación', 'Ej. Nivel 1, pasillo A'],
                 ['concesion', 'Nombre de concesión', 'Ej. La Tribuna'],
-                ['tipoPdv', 'Tipo de PDV', 'Ej. Fijo / móvil'],
               ] as const).map(([key, label, placeholder]) => (
                 <label key={key} className="block">
                   <span className="mb-1.5 block text-xs font-bold text-[#64748B]">{label}</span>
@@ -372,7 +370,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
                 </tbody>
               </table>
             </div>
-            <div className="border-t border-[#E7EDF0] bg-[#FAFCFC] px-5 py-3 text-xs text-[#64748B]">Los campos siguen la plantilla Venue 6. Todos son obligatorios excepto Código EAN; el factor debe ser mayor a cero. Los datos de zona, ubicación, concesión y tipo de PDV aplican a todos los productos de este bloque.</div>
+            <div className="border-t border-[#E7EDF0] bg-[#FAFCFC] px-5 py-3 text-xs text-[#64748B]">Los campos siguen la plantilla Venue 6. Todos son obligatorios excepto Código EAN; el factor debe ser mayor a cero. Los datos de zona, ubicación y concesión aplican a todos los productos de este bloque.</div>
           </section>
         ))}
       </div>
