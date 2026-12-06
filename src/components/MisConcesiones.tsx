@@ -198,22 +198,6 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
     }
   };
 
-  const abrirBorrador = (borrador: Borrador) => {
-    setConcesiones(normalizarConcesiones(borrador.concesiones));
-    setEvento(borrador.evento);
-    setBorradorActivoId(borrador.id);
-    setBusqueda('');
-    setMensaje(`Borrador "${borrador.nombre}" cargado. Puedes modificarlo y guardar los cambios.`);
-  };
-
-  const eliminarBorrador = (id: string) => {
-    const actualizados = borradores.filter((borrador) => borrador.id !== id);
-    setBorradores(actualizados);
-    localStorage.setItem(BORRADORES_KEY, JSON.stringify(actualizados));
-    if (borradorActivoId === id) setBorradorActivoId(null);
-    setMensaje('Borrador eliminado.');
-  };
-
   const enviarRevision = () => {
     const errores: string[] = [];
     concesiones.forEach((item, index) => {
