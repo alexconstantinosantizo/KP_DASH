@@ -43,7 +43,7 @@ type Assignment = {
   status: string;
 };
 
-type ReviewProduct = { id: number; nombre: string; precio: string; comisionRk: string; keepCash: string; concesionPorcentaje: string; factor: string; imagen: string };
+type ReviewProduct = { id: number; nombre: string; descripcion?: string; precio: string; precioOriginal?: string; factor: string; categoria?: string; tipoProducto?: string; estado?: string; codigoEan?: string; comisionRk?: string; keepCash?: string; concesionPorcentaje?: string; imagen?: string };
 type ReviewConcession = { id: number; datos: { zona: string; ubicacion: string; concesion: string; tipoPdv: string }; productos: ReviewProduct[] };
 type ReviewSubmission = { id: string; evento: string; estadio: string; concesiones: ReviewConcession[]; estado: string; fecha: string; observaciones?: string; fechaRevision?: string };
 
@@ -617,18 +617,20 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                               <p className="mt-1 text-xs text-slate-500">Zona: {concession.datos.zona} · Ubicación: {concession.datos.ubicacion} · Tipo PDV: {concession.datos.tipoPdv}</p>
                             </div>
                             <div className="overflow-x-auto">
-                              <table className="w-full min-w-[820px] text-left">
+                              <table className="w-full min-w-[1450px] text-left">
                                 <thead><tr className="border-b border-slate-100">
                                   {['Producto','Precio','RK %','KeepCash %','Concesión %','Factor','Imagen / URL'].map((heading) => <th key={heading} className="px-3 py-3 text-[10px] font-bold uppercase tracking-wide text-slate-400">{heading}</th>)}
                                 </tr></thead>
                                 <tbody>{concession.productos.map((product) => <tr key={product.id} className="border-b border-slate-100 last:border-0">
                                   <td className="px-3 py-3 text-xs font-semibold">{product.nombre}</td>
+                                  <td className="max-w-[240px] px-3 py-3 text-xs">{product.descripcion || '—'}</td>
                                   <td className="px-3 py-3 text-xs">{product.precio}</td>
-                                  <td className="px-3 py-3 text-xs">{product.comisionRk}</td>
-                                  <td className="px-3 py-3 text-xs">{product.keepCash}</td>
-                                  <td className="px-3 py-3 text-xs">{product.concesionPorcentaje}</td>
+                                  <td className="px-3 py-3 text-xs">{product.precioOriginal ?? '—'}</td>
                                   <td className="px-3 py-3 text-xs">{product.factor}</td>
-                                  <td className="max-w-[180px] truncate px-3 py-3 text-xs text-slate-500">{product.imagen}</td>
+                                  <td className="px-3 py-3 text-xs">{product.categoria || '—'}</td>
+                                  <td className="px-3 py-3 text-xs">{product.tipoProducto || '—'}</td>
+                                  <td className="px-3 py-3 text-xs">{product.estado || '—'}</td>
+                                  <td className="px-3 py-3 text-xs">{product.codigoEan || '—'}</td>
                                 </tr>)}</tbody>
                               </table>
                             </div>
