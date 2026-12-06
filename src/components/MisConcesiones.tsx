@@ -61,6 +61,8 @@ export function MisConcesiones() {
   const [busqueda, setBusqueda] = useState('');
   const [evento, setEvento] = useState(() => leerBorrador()?.evento ?? 'cruz-azul-leon');
   const [mensaje, setMensaje] = useState('');
+  const [busquedaCategoria, setBusquedaCategoria] = useState<Record<number, string>>({});
+  const [categoriaAbierta, setCategoriaAbierta] = useState<number | null>(null);
 
   const actualizarDatosConcesion = (id: number, campo: keyof DatosConcesion, valor: string) => {
     setConcesiones((actuales) => actuales.map((item) => item.id === id ? { ...item, datos: { ...item.datos, [campo]: valor } } : item));
@@ -236,10 +238,29 @@ export function MisConcesiones() {
                       <td className="border-b border-r border-[#E8EDF0] px-3 py-2 text-xs font-semibold text-[#94A3B8]">{productoIndex + 1}</td>
                       {camposProducto.map((campo) => (
                         <td key={campo.key} className="border-b border-r border-[#E8EDF0] p-1.5">
-                          {campo.key === 'categoria' || campo.key === 'tipoProducto' || campo.key === 'estado' ? (
+                          {campo.key === 'categoria' ? (
+                            <div className="relative">
+                              <input
+                                type="text"
+                                value={categoriaAbierta === producto.id ? (busquedaCategoria[producto.id] ?? producto.categoria) : producto.categoria}
+                                onFocus={() => { setCategoriaAbierta(producto.id); setBusquedaCategoria((actual) => ({ ...actual, [producto.id]: '' })); }}
+                                onChange={(e) => { setCategoriaAbierta(producto.id); setBusquedaCategoria((actual) => ({ ...actual, [producto.id]: e.target.value })); actualizarProducto(item.id, producto.id, 'categoria', ''); }}
+                                placeholder="Buscar categoría..."
+                                className="w-full rounded-md bg-transparent px-2 py-2 text-xs text-[#173B55] outline-none focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40"
+                              />
+                              {categoriaAbierta === producto.id && (
+                                <div className="absolute left-0 top-full z-30 mt-1 max-h-52 w-[260px] overflow-y-auto rounded-xl border border-[#DCE3E8] bg-white p-1 shadow-xl">
+                                  {categorias.filter((opcion) => opcion.toLowerCase().includes((busquedaCategoria[producto.id] || '').toLowerCase())).map((opcion) => (
+                                    <button key={opcion} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { actualizarProducto(item.id, producto.id, 'categoria', opcion); setBusquedaCategoria((actual) => ({ ...actual, [producto.id]: '' })); setCategoriaAbierta(null); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs text-[#173B55] hover:bg-[#E8F8F5]">{opcion}</button>
+                                  ))}
+                                  {categorias.filter((opcion) => opcion.toLowerCase().includes((busquedaCategoria[producto.id] || '').toLowerCase())).length === 0 && <p className="px-3 py-2 text-xs text-slate-400">No se encontraron categorías</p>}
+                                </div>
+                              )}
+                            </div>
+                          ) : campo.key === 'tipoProducto' || campo.key === 'estado' ? (
                             <select value={producto[campo.key] || ''} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} className="w-full rounded-md bg-transparent px-2 py-2 text-xs text-[#173B55] outline-none focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40">
                               <option value="">Seleccionar...</option>
-                              {(campo.key === 'categoria' ? categorias : campo.key === 'tipoProducto' ? tiposProducto : estadosProducto).map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
+                              {(campo.key === 'tipoProducto' ? tiposProducto : estadosProducto).map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
                             </select>
                           ) : (
                             <input type={campo.type ?? 'text'} min={campo.key === 'factor' ? '0.01' : campo.type === 'number' ? '0' : undefined} step={campo.type === 'number' ? '0.01' : undefined} value={producto[campo.key] ?? ''} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} placeholder={campo.key === 'codigoEan' ? 'Opcional' : '—'} className="w-full rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40" />
