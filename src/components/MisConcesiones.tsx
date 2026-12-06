@@ -82,7 +82,6 @@ const normalizarConcesiones = (concesiones: Concesion[]): Concesion[] => {
 
 const categorias = ['18 - CERVEZA', '19 - BEBIDAS', '20 - ALIMENTOS', '21 - SNACKS', '22 - VASOS', '23 - DRINKS', '24 - DULCES', '25 - ICEE', '28 - SOUVENIR', '29 - DESTILADO', '30 - EXTRA', '61 - VENTA OFFLINE', '85 - VISA DESCUENTO', '115 - BOTELLA', '140 - PAQUETES', '141 - REGALOS', '142 - PROMOCION'];
 const tiposProducto = ['1 - ALIMENTOS', '2 - BEBIDAS', '3 - DEFAULT'];
-const estadosProducto = ['Activo', 'Inactivo'];
 
 const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: string; type?: string }[] = [
   { key: 'nombre', label: 'Nombre', width: '180px' },
@@ -92,7 +91,6 @@ const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: s
   { key: 'factor', label: 'Factor', width: '100px', type: 'number' },
   { key: 'categoria', label: 'Categoría', width: '190px' },
   { key: 'tipoProducto', label: 'Tipo de producto', width: '180px' },
-  { key: 'estado', label: 'Estado', width: '120px' },
   { key: 'codigoEan', label: 'Código EAN (opcional)', width: '160px' },
 ];
 
@@ -216,7 +214,6 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
         if (producto.factor.trim() === '' || !Number.isFinite(Number(producto.factor)) || Number(producto.factor) <= 0) errores.push(`${fila}: el factor debe ser mayor a cero`);
         if (!producto.categoria) errores.push(`${fila}: selecciona una categoría`);
         if (!producto.tipoProducto) errores.push(`${fila}: selecciona el tipo de producto`);
-        if (!producto.estado) errores.push(`${fila}: selecciona el estado`);
       });
     });
     if (concesiones.length === 0) errores.push('Agrega al menos una concesión');
@@ -347,10 +344,10 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
                               <option value="">Seleccionar...</option>
                               {categorias.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
                             </select>
-                          ) : campo.key === 'tipoProducto' || campo.key === 'estado' ? (
+                          ) : campo.key === 'tipoProducto' ? (
                             <select value={producto[campo.key] || ''} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} className="w-full rounded-md bg-transparent px-2 py-2 text-xs text-[#173B55] outline-none focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40">
                               <option value="">Seleccionar...</option>
-                              {(campo.key === 'tipoProducto' ? tiposProducto : estadosProducto).map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
+                              {tiposProducto.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
                             </select>
                           ) : campo.key === 'descripcion' ? (
                             <input type="text" value={producto.descripcion} readOnly placeholder="Se genera automáticamente" className="w-full cursor-not-allowed rounded-md bg-[#F3F5F7] px-2 py-2 text-sm text-[#64748B] outline-none" />
