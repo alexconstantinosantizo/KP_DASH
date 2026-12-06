@@ -101,6 +101,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
   const [evento, setEvento] = useState(() => leerBorrador()?.evento ?? 'cruz-azul-leon');
   const [borradores, setBorradores] = useState<Borrador[]>(() => leerBorradores());
   const [borradorActivoId, setBorradorActivoId] = useState<string | null>(null);
+  const [nombreBorrador, setNombreBorrador] = useState('');
   const [mensaje, setMensaje] = useState('');
 
   useEffect(() => {
@@ -110,6 +111,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
     setConcesiones(normalizarConcesiones(borrador.concesiones));
     setEvento(borrador.evento);
     setBorradorActivoId(borrador.id);
+    setNombreBorrador(borrador.nombre || '');
     setBusqueda('');
     setMensaje(`Borrador "${borrador.nombre}" abierto para editar. Guarda los cambios cuando termines.`);
   }, [borradorAEditar]);
@@ -178,7 +180,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
       const existente = borradores.find((borrador) => borrador.id === borradorActivoId);
       const registro: Borrador = {
         id: borradorActivoId || `BOR-${Date.now()}`,
-        nombre: concesiones.find((item) => item.datos.concesion.trim())?.datos.concesion.trim() || existente?.nombre || `Borrador ${borradores.length + 1}`,
+        nombre: nombreBorrador.trim() || concesiones.find((item) => item.datos.concesion.trim())?.datos.concesion.trim() || existente?.nombre || `Borrador ${borradores.length + 1}`,
         evento,
         concesiones: normalizarConcesiones(concesiones),
         actualizado: fecha,
@@ -263,7 +265,8 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
           <h1 className="text-3xl font-bold tracking-tight text-[#101C2C]">Mis concesiones</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#64748B]">Registra los datos de cada concesión una sola vez y agrega todos sus productos en la tabla correspondiente.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="min-w-[220px] flex-1 text-left text-xs font-semibold text-[#64748B]">Nombre del borrador<input value={nombreBorrador} onChange={(e) => setNombreBorrador(e.target.value)} placeholder="Ej. Productos para partido de junio" className="mt-1 w-full rounded-xl border border-[#D7E0E7] bg-white px-3 py-2.5 text-sm font-normal text-[#173B55] outline-none focus:border-[#16B8A6]" /></label>
           <button type="button" onClick={guardarBorrador} className="inline-flex items-center gap-2 rounded-xl border border-[#D7E0E7] bg-white px-4 py-2.5 text-sm font-semibold text-[#173B55] transition hover:bg-[#F3F5F7]"><Save size={16} /> Guardar borrador</button>
           <button type="button" onClick={enviarRevision} className="inline-flex items-center gap-2 rounded-xl bg-[#087F75] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#066A62]"><Send size={16} /> Enviar a revisión</button>
         </div>
