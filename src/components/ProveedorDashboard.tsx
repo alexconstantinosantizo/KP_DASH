@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { MisConcesiones } from './MisConcesiones';
 import {
   LayoutDashboard,
   CalendarDays,
@@ -245,50 +246,8 @@ export function ProveedorDashboard({
             </section>
           )}
 
-          {section === 'concesiones' && (
-            <section className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold">Mis concesiones</h2>
-                  <p className="mt-1 text-sm text-[#7C8995]">{eventName}</p>
-                </div>
-                <button
-                  onClick={() => setSection('productos')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#087F75] px-4 py-3 text-sm font-semibold text-white"
-                >
-                  <Plus size={17} />
-                  Agregar concesión
-                </button>
-              </div>
-              <div className="mt-6 rounded-xl border border-dashed border-[#CBD5DC] p-10 text-center">
-                <Store className="mx-auto text-[#16B8A6]" size={32} />
-                <p className="mt-3 font-semibold">Aún no hay concesiones registradas</p>
-                <p className="mt-1 text-sm text-[#7C8995]">
-                  Comienza registrando los puntos de venta de este evento.
-                </p>
-              </div>
-            </section>
-          )}
-
-          {section === 'productos' && (
-            <section className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
-              <div className="flex items-center gap-3">
-                <Package className="text-[#16B8A6]" size={24} />
-                <div>
-                  <h2 className="text-lg font-bold">Captura de productos</h2>
-                  <p className="text-sm text-[#7C8995]">
-                    Registra productos y porcentajes para revisión de KeepCash.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-6 rounded-xl border border-dashed border-[#CBD5DC] p-10 text-center">
-                <ClipboardList className="mx-auto text-[#16B8A6]" size={32} />
-                <p className="mt-3 font-semibold">La tabla de captura se construirá aquí</p>
-                <p className="mt-1 text-sm text-[#7C8995]">
-                  Incluiremos precio, Comisión RK %, Keep Cash % y Concesión %.
-                </p>
-              </div>
-            </section>
+          {(section === 'concesiones' || section === 'productos') && (
+            <MisConcesiones />
           )}
 
           {section === 'envios' && (
