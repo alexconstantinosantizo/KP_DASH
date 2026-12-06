@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Activity, ArrowLeft, Bell, Building2, CalendarDays, Check,
@@ -41,6 +41,15 @@ type Assignment = {
   event: string;
   provider: string;
   status: string;
+};
+
+type ReviewProduct = { id: number; nombre: string; precio: string; comisionRk: string; keepCash: string; concesionPorcentaje: string; factor: string; imagen: string };
+type ReviewConcession = { id: number; datos: { zona: string; ubicacion: string; concesion: string; tipoPdv: string }; productos: ReviewProduct[] };
+type ReviewSubmission = { id: string; evento: string; estadio: string; concesiones: ReviewConcession[]; estado: string; fecha: string; observaciones?: string; fechaRevision?: string };
+
+const SUBMISSIONS_KEY = 'keepcash_rk_envios';
+const readSubmissions = (): ReviewSubmission[] => {
+  try { return JSON.parse(localStorage.getItem(SUBMISSIONS_KEY) || '[]'); } catch { return []; }
 };
 
 const initialVenues: Venue[] = [
@@ -104,6 +113,26 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [events, setEvents] = useState(initialEvents);
   const [providers, setProviders] = useState(initialProviders);
   const [assignments, setAssignments] = useState(initialAssignments);
+  const [submissions, setSubmissions] = useState<ReviewSubmission[]>(readSubmissions);
+  const [observations, setObservations] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const syncSubmissions = () => setSubmissions(readSubmissions());
+    syncSubmissions();
+    window.addEventListener('storage', syncSubmissions);
+    return () => window.removeEventListener('storage', syncSubmissions);
+  }, []);
+
+  const updateSubmissionStatus = (id: string, estado: string) => {
+    const comentario = (observations[id] || '').trim();
+    if (estado === 'Corrección solicitada' && !comentario) {
+      window.alert('Escribe la observación que RK debe corregir antes de devolver el envío.');
+      return;
+    }
+    const updated = readSubmissions().map((item) => item.id === id ? { ...item, estado, observaciones: comentario, fechaRevision: new Date().toISOString() } : item);
+    localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify(updated));
+    setSubmissions(updated);
+  };
 
   const [form, setForm] = useState({
     name: '',
@@ -445,7 +474,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                     <div className="space-y-4">
                       <div className="flex items-start gap-3">
                         <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-50 text-amber-600"><Clock3 size={17} /></span>
-                        <div><p className="text-sm font-semibold">Pendiente de revisión</p><p className="mt-1 text-xs text-slate-400">La bandeja de revisión estará disponible al conectar el portal proveedor.</p></div>
+                        <div><p className="text-sm font-semibold">Pendiente de revisión</p><p className="mt-1 text-xs text-slate-400">Los envíos de RK aparecerán aquí para su revisión.</p></div>
                       </div>
                       <div className="flex items-start gap-3">
                         <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E8F8F5] text-[#159B8E]"><ShieldCheck size={17} /></span>
@@ -549,19 +578,78 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
             )}
 
             {section === 'revisiones' && (
-              <section className="rounded-[20px] border border-white bg-white/90 p-7 shadow-sm">
-                <div className="mx-auto max-w-lg py-8 text-center">
-                  <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#E8F8F5] text-[#159B8E]">
-                    <ClipboardCheck size={28} />
+              <section className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
+                  <div>
+                    <h2 className="font-semibold text-[#142235]">Envíos de proveedores</h2>
+                    <p className="mt-1 text-xs text-slate-400">Los registros de RK guardados en este navegador aparecen aquí.</p>
                   </div>
-                  <h3 className="mt-5 text-lg font-semibold">Bandeja de revisión</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">
-                    Aquí aparecerán las concesiones y productos que los proveedores envíen para revisión. Podrás solicitar correcciones, aprobar o rechazar cada envío.
-                  </p>
-                  <span className="mt-5 inline-flex rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-700">
-                    Pendiente de conectar el portal proveedor
-                  </span>
+                  <button type="button" onClick={() => setSubmissions(readSubmissions())} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">Actualizar bandeja</button>
                 </div>
+                {submissions.length === 0 ? (
+                  <div className="rounded-[20px] border border-white bg-white/90 p-10 text-center shadow-sm">
+                    <ClipboardCheck size={30} className="mx-auto text-[#159B8E]" />
+                    <h3 className="mt-4 font-semibold">Todavía no hay envíos</h3>
+                    <p className="mt-2 text-sm text-slate-500">Cuando RK envíe una captura desde este mismo navegador, aparecerá aquí.</p>
+                  </div>
+                ) : submissions.map((submission) => {
+                  const pending = submission.estado === 'Pendiente de revisión';
+                  const totalProducts = submission.concesiones.reduce((sum, item) => sum + item.productos.length, 0);
+                  return (
+                    <article key={submission.id} className="overflow-hidden rounded-[20px] border border-white bg-white/95 shadow-sm">
+                      <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-start">
+                        <div>
+                          <span className={`inline-flex rounded-full px-3 py-1 text-[10px] font-bold ${pending ? 'bg-amber-50 text-amber-700' : submission.estado === 'Aprobado' ? 'bg-[#E8F8F5] text-[#13877C]' : 'bg-rose-50 text-rose-700'}`}>{submission.estado}</span>
+                          <h3 className="mt-3 text-lg font-semibold text-[#142235]">{submission.evento}</h3>
+                          <p className="mt-1 text-xs text-slate-500">{submission.estadio} · RK · Folio {submission.id}</p>
+                          <p className="mt-1 text-[10px] text-slate-400">Enviado: {new Date(submission.fecha).toLocaleString('es-MX')}</p>
+                        </div>
+                        <div className="flex gap-3">
+                          <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] text-slate-400">Concesiones</p><p className="mt-1 text-xl font-bold">{submission.concesiones.length}</p></div>
+                          <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] text-slate-400">Productos</p><p className="mt-1 text-xl font-bold">{totalProducts}</p></div>
+                        </div>
+                      </div>
+                      <div className="space-y-4 p-5">
+                        {submission.concesiones.map((concession, ci) => (
+                          <div key={concession.id} className="overflow-hidden rounded-xl border border-slate-200">
+                            <div className="bg-slate-50 px-4 py-3">
+                              <h4 className="text-sm font-bold text-[#142235]">{concession.datos.concesion || `Concesión ${ci + 1}`}</h4>
+                              <p className="mt-1 text-xs text-slate-500">Zona: {concession.datos.zona} · Ubicación: {concession.datos.ubicacion} · Tipo PDV: {concession.datos.tipoPdv}</p>
+                            </div>
+                            <div className="overflow-x-auto">
+                              <table className="w-full min-w-[820px] text-left">
+                                <thead><tr className="border-b border-slate-100">
+                                  {['Producto','Precio','RK %','KeepCash %','Concesión %','Factor','Imagen / URL'].map((heading) => <th key={heading} className="px-3 py-3 text-[10px] font-bold uppercase tracking-wide text-slate-400">{heading}</th>)}
+                                </tr></thead>
+                                <tbody>{concession.productos.map((product) => <tr key={product.id} className="border-b border-slate-100 last:border-0">
+                                  <td className="px-3 py-3 text-xs font-semibold">{product.nombre}</td>
+                                  <td className="px-3 py-3 text-xs">{product.precio}</td>
+                                  <td className="px-3 py-3 text-xs">{product.comisionRk}</td>
+                                  <td className="px-3 py-3 text-xs">{product.keepCash}</td>
+                                  <td className="px-3 py-3 text-xs">{product.concesionPorcentaje}</td>
+                                  <td className="px-3 py-3 text-xs">{product.factor}</td>
+                                  <td className="max-w-[180px] truncate px-3 py-3 text-xs text-slate-500">{product.imagen}</td>
+                                </tr>)}</tbody>
+                              </table>
+                            </div>
+                          </div>
+                        ))}
+                        {submission.observaciones && <div className="rounded-xl bg-rose-50 p-4 text-xs leading-5 text-rose-700"><strong>Observaciones de KeepCash:</strong> {submission.observaciones}</div>}
+                        {pending && (
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <label className="block text-xs font-bold text-slate-600">Observaciones para RK (obligatorias si devuelves)</label>
+                            <textarea value={observations[submission.id] || ''} onChange={(e) => setObservations((old) => ({ ...old, [submission.id]: e.target.value }))} rows={3} placeholder="Indica qué dato debe corregir el proveedor..." className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#16B8A6]" />
+                            <div className="mt-3 flex flex-wrap justify-end gap-2">
+                              <button type="button" onClick={() => updateSubmissionStatus(submission.id, 'Corrección solicitada')} className="rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50">Devolver a RK</button>
+                              <button type="button" onClick={() => updateSubmissionStatus(submission.id, 'Aprobado')} className="inline-flex items-center gap-2 rounded-xl bg-[#087F75] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#066A62]"><Check size={15} /> Aprobar envío</button>
+                            </div>
+                          </div>
+                        )}
+                        <p className="text-[10px] text-slate-400">La decisión se guarda en este navegador. Para comunicarla a RK en otro equipo se requiere el backend.</p>
+                      </div>
+                    </article>
+                  );
+                })}
               </section>
             )}
           </motion.div>
