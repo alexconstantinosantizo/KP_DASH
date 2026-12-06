@@ -37,6 +37,28 @@ const leerEnvios = (): RegistroEnvio[] => {
 const datosVacios: DatosConcesion = { zona: '', ubicacion: '', concesion: '', tipoPdv: '' };
 const productoVacio = (id: number): Producto => ({ id, nombre: '', descripcion: '', precio: '', precioOriginal: '', factor: '', categoria: '', tipoProducto: '', estado: 'Activo', codigoEan: '' });
 
+const normalizarConcesiones = (concesiones: Concesion[]): Concesion[] => {
+  const idsConcesion = new Set<number>();
+  const idsProducto = new Set<number>();
+  let siguienteIdConcesion = Math.max(0, ...concesiones.map((item) => Number(item.id) || 0)) + 1;
+  let siguienteIdProducto = Math.max(0, ...concesiones.flatMap((item) => item.productos.map((producto) => Number(producto.id) || 0))) + 1;
+
+  return concesiones.map((item) => {
+    let idConcesion = Number(item.id) || siguienteIdConcesion++;
+    if (idsConcesion.has(idConcesion)) idConcesion = siguienteIdConcesion++;
+    idsConcesion.add(idConcesion);
+
+    const productos = item.productos.map((producto) => {
+      let idProducto = Number(producto.id) || siguienteIdProducto++;
+      if (idsProducto.has(idProducto)) idProducto = siguienteIdProducto++;
+      idsProducto.add(idProducto);
+      return { ...producto, id: idProducto };
+    });
+
+    return { ...item, id: idConcesion, datos: { ...item.datos }, productos };
+  });
+};
+
 const categorias = ['18 - CERVEZA', '19 - BEBIDAS', '20 - ALIMENTOS', '21 - SNACKS', '22 - VASOS', '23 - DRINKS', '24 - DULCES', '25 - ICEE', '28 - SOUVENIR', '29 - DESTILADO', '30 - EXTRA', '61 - VENTA OFFLINE', '85 - VISA DESCUENTO', '115 - BOTELLA', '140 - PAQUETES', '141 - REGALOS', '142 - PROMOCION'];
 const tiposProducto = ['1 - ALIMENTOS', '2 - BEBIDAS', '3 - DEFAULT'];
 const estadosProducto = ['Activo', 'Inactivo'];
@@ -55,9 +77,7 @@ const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: s
 
 export function MisConcesiones() {
   const borradorInicial = leerBorrador();
-  const [concesiones, setConcesiones] = useState<Concesion[]>(() => borradorInicial?.concesiones ?? [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
-  const [siguienteConcesionId, setSiguienteConcesionId] = useState(() => Math.max(0, ...(borradorInicial?.concesiones ?? []).map((item) => item.id)) + 1);
-  const [siguienteProductoId, setSiguienteProductoId] = useState(() => Math.max(0, ...(borradorInicial?.concesiones ?? []).flatMap((item) => item.productos.map((producto) => producto.id))) + 1);
+  const [concesiones, setConcesiones] = useState<Concesion[]>(() => borradorInicial?.concesiones ? normalizarConcesiones(borradorInicial.concesiones) : [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
   const [busqueda, setBusqueda] = useState('');
   const [evento, setEvento] = useState(() => leerBorrador()?.evento ?? 'cruz-azul-leon');
   const [mensaje, setMensaje] = useState('');
@@ -100,18 +120,17 @@ export function MisConcesiones() {
   };
 
   const agregarConcesion = () => {
-    setConcesiones((actuales) => [...actuales, { id: siguienteConcesionId, datos: { ...datosVacios }, productos: [productoVacio(siguienteProductoId)] }]);
-    setSiguienteConcesionId((id) => id + 1);
-    setSiguienteProductoId((id) => id + 1);
+    const nuevoIdConcesion = Math.max(0, ...concesiones.map((item) => item.id)) + 1;
+    const nuevoIdProducto = Math.max(0, ...concesiones.flatMap((item) => item.productos.map((producto) => producto.id))) + 1;
+    setConcesiones((actuales) => [...actuales, { id: nuevoIdConcesion, datos: { ...datosVacios }, productos: [productoVacio(nuevoIdProducto)] }]);
     setMensaje('');
   };
 
   const eliminarConcesion = (id: number) => setConcesiones((actuales) => actuales.filter((item) => item.id !== id));
 
   const agregarProducto = (concesionId: number) => {
-    const nuevoId = siguienteProductoId;
+    const nuevoId = Math.max(0, ...concesiones.flatMap((item) => item.productos.map((producto) => producto.id))) + 1;
     setConcesiones((actuales) => actuales.map((item) => item.id === concesionId ? { ...item, productos: [...item.productos, productoVacio(nuevoId)] } : item));
-    setSiguienteProductoId((id) => id + 1);
     setMensaje('');
   };
 
