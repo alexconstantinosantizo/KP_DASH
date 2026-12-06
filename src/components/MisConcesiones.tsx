@@ -259,7 +259,7 @@ export function MisConcesiones() {
               <table className="w-full min-w-[1700px] border-collapse text-left">
                 <thead><tr className="bg-[#F3F7F8]">
                   <th className="border-y border-r border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">#</th>
-                  {camposProducto.map((campo) => <th key={campo.key} style={{ minWidth: campo.width }} className="border-y border-r border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">{campo.label}</th>)}
+                  {camposProducto.map((campo) => <th key={campo.key} style={{ minWidth: campo.width }} className="border-y border-r border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">{campo.key === 'factor' ? <span className="inline-flex items-center gap-1.5">Factor <span title="El factor indica cuántas unidades individuales se necesitan para formar o entregar un producto. Ejemplo: si un refresco de 710 ml se prepara con dos envases de 355 ml, captura factor 2." aria-label="Ayuda sobre factor" className="inline-grid h-4 w-4 cursor-help place-items-center rounded-full border border-[#94A3B8] text-[10px] font-bold text-[#64748B]">?</span></span> : campo.label}</th>)}
                   <th className="border-y border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">Acción</th>
                 </tr></thead>
                 <tbody>
