@@ -5,7 +5,7 @@ import {
   Activity, ArrowLeft, Bell, Building2, CalendarDays, Check,
   ChevronRight, ClipboardCheck, LayoutDashboard, LogOut,
   Plus, Search, Settings2, ShieldCheck, Store, Users,
-  Wallet, X, Clock3, CircleAlert, Eye, Menu
+  Wallet, X, Clock3, CircleAlert, Eye, Menu, FileSpreadsheet
 } from 'lucide-react';
 
 interface Props {
@@ -51,6 +51,46 @@ const SUBMISSIONS_KEY = 'keepcash_rk_envios';
 const readSubmissions = (): ReviewSubmission[] => {
   try { return JSON.parse(localStorage.getItem(SUBMISSIONS_KEY) || '[]'); } catch { return []; }
 };
+
+const exportSubmission = (submission: ReviewSubmission) => {
+  const headers = ['Folio', 'Evento', 'Estadio', 'Fecha de envío', 'Estado de revisión', 'Zona', 'Ubicación', 'Concesión', 'Tipo de PDV', 'Nombre del producto', 'Descripción', 'Precio', 'Precio original', 'Factor', 'Categoría', 'Tipo de producto', 'Estado del producto', 'Código EAN', 'Observaciones KeepCash'];
+  const rows = submission.concesiones.flatMap((concesion) => concesion.productos.map((producto) => [
+    submission.id,
+    submission.evento,
+    submission.estadio,
+    new Date(submission.fecha).toLocaleString('es-MX'),
+    submission.estado,
+    concesion.datos.zona,
+    concesion.datos.ubicacion,
+    concesion.datos.concesion,
+    concesion.datos.tipoPdv,
+    producto.nombre,
+    producto.descripcion || '',
+    producto.precio,
+    producto.precioOriginal ?? '',
+    producto.factor,
+    producto.categoria || '',
+    producto.tipoProducto || '',
+    producto.estado || '',
+    producto.codigoEan || '',
+    submission.observaciones || '',
+  ]));
+  const csvCell = (value: unknown) => {
+    const text = String(value ?? '');
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  const csv = '\\uFEFF' + [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\\r\\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `RK_${submission.id}_${submission.evento.replace(/[^a-z0-9-_]+/gi, '_')}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+};
+
 
 const initialVenues: Venue[] = [
   { id: 1, name: 'Estadio Banorte', city: 'Ciudad de México', status: 'Activo' },
@@ -604,7 +644,8 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                           <p className="mt-1 text-xs text-slate-500">{submission.estadio} · RK · Folio {submission.id}</p>
                           <p className="mt-1 text-[10px] text-slate-400">Enviado: {new Date(submission.fecha).toLocaleString('es-MX')}</p>
                         </div>
-                        <div className="flex gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button type="button" onClick={() => exportSubmission(submission)} className="inline-flex items-center gap-2 rounded-xl border border-[#16B8A6]/30 bg-[#E8F8F5] px-4 py-3 text-xs font-bold text-[#13877C] transition hover:bg-[#D8F3ED]"><FileSpreadsheet size={15} /> Descargar Excel (CSV)</button>
                           <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] text-slate-400">Concesiones</p><p className="mt-1 text-xl font-bold">{submission.concesiones.length}</p></div>
                           <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] text-slate-400">Productos</p><p className="mt-1 text-xl font-bold">{totalProducts}</p></div>
                         </div>
