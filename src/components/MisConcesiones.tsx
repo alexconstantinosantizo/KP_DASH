@@ -1,372 +1,169 @@
-
 import { useState } from 'react';
-import {
-  Plus,
-  Search,
-  Save,
-  Send,
-  Trash2,
-  FileSpreadsheet,
-  ChevronDown,
-} from 'lucide-react';
+import { Plus, Search, Save, Send, Trash2, FileSpreadsheet, ChevronDown, Store, Package } from 'lucide-react';
 
-type Producto = {
-  id: number;
-  zona: string;
-  ubicacion: string;
-  concesion: string;
-  tipoPdv: string;
-  producto: string;
-  precio: string;
-  comisionRk: string;
-  keepCash: string;
-  concesionPorcentaje: string;
-  factor: string;
-  imagen: string;
-};
+type DatosConcesion = { zona: string; ubicacion: string; concesion: string; tipoPdv: string };
+type Producto = { id: number; nombre: string; precio: string; comisionRk: string; keepCash: string; concesionPorcentaje: string; factor: string; imagen: string };
+type Concesion = { id: number; datos: DatosConcesion; productos: Producto[] };
 
-const productoInicial: Producto = {
-  id: 1,
-  zona: '',
-  ubicacion: '',
-  concesion: '',
-  tipoPdv: '',
-  producto: '',
-  precio: '',
-  comisionRk: '',
-  keepCash: '',
-  concesionPorcentaje: '',
-  factor: '',
-  imagen: '',
-};
+const datosVacios: DatosConcesion = { zona: '', ubicacion: '', concesion: '', tipoPdv: '' };
+const productoVacio = (id: number): Producto => ({ id, nombre: '', precio: '', comisionRk: '', keepCash: '', concesionPorcentaje: '', factor: '', imagen: '' });
 
-const campos: {
-  key: keyof Producto;
-  label: string;
-  width: string;
-}[] = [
-  { key: 'zona', label: 'Zona', width: '140px' },
-  { key: 'ubicacion', label: 'Ubicación', width: '160px' },
-  { key: 'concesion', label: 'Concesión', width: '180px' },
-  { key: 'tipoPdv', label: 'Tipo PDV', width: '140px' },
-  { key: 'producto', label: 'Nombre del producto', width: '220px' },
-  { key: 'precio', label: 'Precio ($)', width: '120px' },
-  { key: 'comisionRk', label: 'Comisión RK (%)', width: '140px' },
-  { key: 'keepCash', label: 'KeepCash (%)', width: '140px' },
-  {
-    key: 'concesionPorcentaje',
-    label: 'Concesión (%)',
-    width: '140px',
-  },
-  { key: 'factor', label: 'Factor', width: '110px' },
-  { key: 'imagen', label: 'Imagen / URL', width: '180px' },
+const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: string; type?: string }[] = [
+  { key: 'nombre', label: 'Nombre del producto', width: '220px' },
+  { key: 'precio', label: 'Precio ($)', width: '120px', type: 'number' },
+  { key: 'comisionRk', label: 'Comisión RK (%)', width: '140px', type: 'number' },
+  { key: 'keepCash', label: 'KeepCash (%)', width: '140px', type: 'number' },
+  { key: 'concesionPorcentaje', label: 'Concesión (%)', width: '140px', type: 'number' },
+  { key: 'factor', label: 'Factor', width: '110px', type: 'number' },
+  { key: 'imagen', label: 'Imagen / URL', width: '200px' },
 ];
 
 export function MisConcesiones() {
-  const [productos, setProductos] = useState<Producto[]>([
-    { ...productoInicial },
-  ]);
-
+  const [concesiones, setConcesiones] = useState<Concesion[]>([{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
+  const [siguienteConcesionId, setSiguienteConcesionId] = useState(2);
+  const [siguienteProductoId, setSiguienteProductoId] = useState(2);
   const [busqueda, setBusqueda] = useState('');
   const [evento, setEvento] = useState('cruz-azul-leon');
   const [mensaje, setMensaje] = useState('');
 
-  const productosFiltrados = productos.filter((producto) =>
-    `${producto.producto} ${producto.concesion} ${producto.ubicacion}`
-      .toLowerCase()
-      .includes(busqueda.toLowerCase())
-  );
-
-  const actualizarProducto = (
-    id: number,
-    campo: keyof Producto,
-    valor: string
-  ) => {
-    setProductos((actuales) =>
-      actuales.map((producto) =>
-        producto.id === id
-          ? { ...producto, [campo]: valor }
-          : producto
-      )
-    );
+  const actualizarDatosConcesion = (id: number, campo: keyof DatosConcesion, valor: string) => {
+    setConcesiones((actuales) => actuales.map((item) => item.id === id ? { ...item, datos: { ...item.datos, [campo]: valor } } : item));
     setMensaje('');
   };
 
-  const agregarProducto = () => {
-    const nuevoId =
-      productos.length > 0
-        ? Math.max(...productos.map((producto) => producto.id)) + 1
-        : 1;
-
-    setProductos((actuales) => [
-      ...actuales,
-      { ...productoInicial, id: nuevoId },
-    ]);
+  const actualizarProducto = (concesionId: number, productoId: number, campo: keyof Omit<Producto, 'id'>, valor: string) => {
+    setConcesiones((actuales) => actuales.map((item) => item.id === concesionId ? {
+      ...item,
+      productos: item.productos.map((producto) => producto.id === productoId ? { ...producto, [campo]: valor } : producto),
+    } : item));
+    setMensaje('');
   };
 
-  const eliminarProducto = (id: number) => {
-    setProductos((actuales) =>
-      actuales.filter((producto) => producto.id !== id)
-    );
+  const agregarConcesion = () => {
+    setConcesiones((actuales) => [...actuales, { id: siguienteConcesionId, datos: { ...datosVacios }, productos: [productoVacio(siguienteProductoId)] }]);
+    setSiguienteConcesionId((id) => id + 1);
+    setSiguienteProductoId((id) => id + 1);
+    setMensaje('');
   };
 
-  const guardarBorrador = () => {
-    setMensaje('Borrador preparado. La conexión para guardar se habilitará después.');
+  const eliminarConcesion = (id: number) => setConcesiones((actuales) => actuales.filter((item) => item.id !== id));
+
+  const agregarProducto = (concesionId: number) => {
+    const nuevoId = siguienteProductoId;
+    setConcesiones((actuales) => actuales.map((item) => item.id === concesionId ? { ...item, productos: [...item.productos, productoVacio(nuevoId)] } : item));
+    setSiguienteProductoId((id) => id + 1);
+    setMensaje('');
   };
 
-  const enviarRevision = () => {
-    setMensaje('Envío de revisión preparado. La aprobación se conectará después.');
+  const eliminarProducto = (concesionId: number, productoId: number) => {
+    setConcesiones((actuales) => actuales.map((item) => item.id === concesionId ? { ...item, productos: item.productos.filter((producto) => producto.id !== productoId) } : item));
   };
+
+  const concesionesFiltradas = concesiones.filter((item) => [item.datos.zona, item.datos.ubicacion, item.datos.concesion, item.datos.tipoPdv, ...item.productos.map((producto) => producto.nombre)].join(' ').toLowerCase().includes(busqueda.toLowerCase()));
+
+  const guardarBorrador = () => setMensaje('Borrador preparado. La conexión para guardar permanentemente se habilitará al integrar el backend.');
+  const enviarRevision = () => setMensaje('Envío de revisión preparado. La conexión de aprobación se habilitará al integrar el backend.');
 
   return (
     <div className="min-w-0 space-y-6">
-      {/* Encabezado */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#087F75]">
-            <FileSpreadsheet size={17} />
-            CAPTURA DE PRODUCTOS
-          </div>
-
-          <h1 className="text-3xl font-bold tracking-tight text-[#101C2C]">
-            Mis concesiones
-          </h1>
-
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#64748B]">
-            Registra las concesiones y productos de tus eventos.
-            Puedes editar la información directamente en la tabla.
-          </p>
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#087F75]"><FileSpreadsheet size={17} /> CAPTURA DE CONCESIONES Y PRODUCTOS</div>
+          <h1 className="text-3xl font-bold tracking-tight text-[#101C2C]">Mis concesiones</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#64748B]">Registra los datos de cada concesión una sola vez y agrega todos sus productos en la tabla correspondiente.</p>
         </div>
-
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={guardarBorrador}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#D7E0E7] bg-white px-4 py-2.5 text-sm font-semibold text-[#173B55] transition hover:bg-[#F3F5F7]"
-          >
-            <Save size={16} />
-            Guardar borrador
-          </button>
-
-          <button
-            type="button"
-            onClick={enviarRevision}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#087F75] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#066A62]"
-          >
-            <Send size={16} />
-            Enviar a revisión
-          </button>
+          <button type="button" onClick={guardarBorrador} className="inline-flex items-center gap-2 rounded-xl border border-[#D7E0E7] bg-white px-4 py-2.5 text-sm font-semibold text-[#173B55] transition hover:bg-[#F3F5F7]"><Save size={16} /> Guardar borrador</button>
+          <button type="button" onClick={enviarRevision} className="inline-flex items-center gap-2 rounded-xl bg-[#087F75] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#066A62]"><Send size={16} /> Enviar a revisión</button>
         </div>
       </div>
 
-      {/* Evento */}
       <div className="rounded-2xl border border-[#DCE7E8] bg-gradient-to-r from-[#E8F8F5] via-white to-[#F3F5F7] p-5">
         <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+          <div><label className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#64748B]">Empresa proveedora</label><div className="text-lg font-bold text-[#101C2C]">RK</div></div>
           <div>
-            <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#64748B]">
-              Empresa proveedora
-            </label>
-            <div className="text-lg font-bold text-[#101C2C]">
-              RK
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="evento-rk"
-              className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#64748B]"
-            >
-              Evento asignado
-            </label>
-
+            <label htmlFor="evento-rk" className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#64748B]">Evento asignado</label>
             <div className="relative">
-              <select
-                id="evento-rk"
-                value={evento}
-                onChange={(e) => setEvento(e.target.value)}
-                className="w-full appearance-none rounded-xl border border-[#D7E0E7] bg-white px-4 py-3 pr-10 text-sm font-semibold text-[#173B55] outline-none focus:border-[#16B8A6]"
-              >
-                <option value="cruz-azul-leon">
-                  Cruz Azul vs León
-                </option>
+              <select id="evento-rk" value={evento} onChange={(e) => setEvento(e.target.value)} className="w-full appearance-none rounded-xl border border-[#D7E0E7] bg-white px-4 py-3 pr-10 text-sm font-semibold text-[#173B55] outline-none focus:border-[#16B8A6]">
+                <option value="cruz-azul-leon">Cruz Azul vs León</option>
               </select>
-
-              <ChevronDown
-                size={17}
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B]"
-              />
+              <ChevronDown size={17} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
             </div>
           </div>
-
-          <div className="text-sm text-[#64748B] md:text-right">
-            <div className="font-semibold text-[#173B55]">
-              Estadio Banorte
-            </div>
-            <div>Evento de demostración</div>
-          </div>
+          <div className="text-sm text-[#64748B] md:text-right"><div className="font-semibold text-[#173B55]">Estadio Banorte</div><div>Evento de demostración</div></div>
         </div>
       </div>
 
-      {/* Barra de herramientas */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="relative w-full sm:max-w-sm">
-          <Search
-            size={17}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"
-          />
-
-          <input
-            type="text"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar producto, concesión o ubicación..."
-            className="w-full rounded-xl border border-[#DCE3E8] bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#16B8A6]"
-          />
+          <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+          <input type="text" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar concesión o producto..." className="w-full rounded-xl border border-[#DCE3E8] bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#16B8A6]" />
         </div>
-
-        <button
-          type="button"
-          onClick={agregarProducto}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#16B8A6] bg-[#E8F8F5] px-4 py-3 text-sm font-bold text-[#087F75] transition hover:bg-[#DDF7EF]"
-        >
-          <Plus size={17} />
-          Agregar producto
-        </button>
+        <button type="button" onClick={agregarConcesion} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#16B8A6] bg-[#E8F8F5] px-4 py-3 text-sm font-bold text-[#087F75] transition hover:bg-[#DDF7EF]"><Plus size={17} /> Agregar concesión</button>
       </div>
 
-      {/* Tabla */}
-      <div className="overflow-hidden rounded-2xl border border-[#DCE3E8] bg-white shadow-[0_8px_28px_rgba(16,28,44,.04)]">
-        <div className="flex flex-col justify-between gap-2 border-b border-[#E7EDF0] px-5 py-4 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="font-bold text-[#173B55]">
-              Productos de la concesión
-            </h2>
-            <p className="mt-1 text-xs text-[#64748B]">
-              {productos.length} filas · Captura editable
-            </p>
-          </div>
+      <div className="space-y-5">
+        {concesionesFiltradas.map((item, index) => (
+          <section key={item.id} className="overflow-hidden rounded-2xl border border-[#DCE3E8] bg-white shadow-[0_8px_28px_rgba(16,28,44,.04)]">
+            <div className="flex flex-col justify-between gap-3 border-b border-[#E7EDF0] bg-[#F8FBFB] px-5 py-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#E8F8F5] text-[#087F75]"><Store size={19} /></span>
+                <div>
+                  <h2 className="font-bold text-[#173B55]">{'Concesión ' + (index + 1) + (item.datos.concesion ? ' · ' + item.datos.concesion : '')}</h2>
+                  <p className="mt-1 text-xs text-[#64748B]">{item.productos.length} producto(s) · Datos generales de la concesión</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => eliminarConcesion(item.id)} title="Eliminar concesión completa" className="inline-flex items-center gap-2 self-start rounded-lg px-3 py-2 text-xs font-semibold text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600 sm:self-auto"><Trash2 size={15} /> Eliminar concesión</button>
+            </div>
 
-          <span className="w-fit rounded-full bg-[#FFF5D9] px-3 py-1.5 text-xs font-bold text-[#946B14]">
-            Borrador
-          </span>
-        </div>
-
-        <div className="max-w-full overflow-x-auto">
-          <table className="w-full min-w-[1700px] border-collapse text-left">
-            <thead>
-              <tr className="bg-[#F3F7F8]">
-                <th className="sticky left-0 z-10 border-b border-r border-[#E1E8EC] bg-[#F3F7F8] px-3 py-3 text-xs font-bold text-[#64748B]">
-                  #
-                </th>
-
-                {campos.map((campo) => (
-                  <th
-                    key={campo.key}
-                    style={{ minWidth: campo.width }}
-                    className="border-b border-r border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]"
-                  >
-                    {campo.label}
-                  </th>
-                ))}
-
-                <th className="border-b border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">
-                  Acción
-                </th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {productosFiltrados.map((producto, index) => (
-                <tr
-                  key={producto.id}
-                  className="group transition hover:bg-[#F8FCFB]"
-                >
-                  <td className="sticky left-0 z-10 border-b border-r border-[#E8EDF0] bg-white px-3 py-2 text-xs font-semibold text-[#94A3B8] group-hover:bg-[#F8FCFB]">
-                    {index + 1}
-                  </td>
-
-                  {campos.map((campo) => (
-                    <td
-                      key={campo.key}
-                      className="border-b border-r border-[#E8EDF0] p-1.5"
-                    >
-                      <input
-                        type={
-                          campo.key === 'precio'
-                            ? 'number'
-                            : 'text'
-                        }
-                        min={campo.key === 'precio' ? '0' : undefined}
-                        step={campo.key === 'precio' ? '0.01' : undefined}
-                        value={producto[campo.key]}
-                        onChange={(e) =>
-                          actualizarProducto(
-                            producto.id,
-                            campo.key,
-                            e.target.value
-                          )
-                        }
-                        placeholder="—"
-                        className="w-full rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40"
-                      />
-                    </td>
-                  ))}
-
-                  <td className="border-b border-[#E8EDF0] px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => eliminarProducto(producto.id)}
-                      title="Eliminar fila"
-                      className="rounded-lg p-2 text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </td>
-                </tr>
+            <div className="grid gap-3 border-b border-[#E7EDF0] p-5 sm:grid-cols-2 xl:grid-cols-4">
+              {([
+                ['zona', 'Zona', 'Ej. Norte'],
+                ['ubicacion', 'Ubicación', 'Ej. Nivel 1, pasillo A'],
+                ['concesion', 'Nombre de concesión', 'Ej. La Tribuna'],
+                ['tipoPdv', 'Tipo de PDV', 'Ej. Fijo / móvil'],
+              ] as const).map(([key, label, placeholder]) => (
+                <label key={key} className="block">
+                  <span className="mb-1.5 block text-xs font-bold text-[#64748B]">{label}</span>
+                  <input type="text" value={item.datos[key]} onChange={(e) => actualizarDatosConcesion(item.id, key, e.target.value)} placeholder={placeholder} className="w-full rounded-xl border border-[#DCE3E8] bg-white px-3 py-2.5 text-sm text-[#173B55] outline-none focus:border-[#16B8A6] focus:ring-2 focus:ring-[#16B8A6]/15" />
+                </label>
               ))}
+            </div>
 
-              {productosFiltrados.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={campos.length + 2}
-                    className="px-6 py-12 text-center text-sm text-[#64748B]"
-                  >
-                    No se encontraron productos.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+            <div className="flex flex-col justify-between gap-2 px-5 py-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-2"><Package size={17} className="text-[#16B8A6]" /><h3 className="font-bold text-[#173B55]">Productos de esta concesión</h3></div>
+              <button type="button" onClick={() => agregarProducto(item.id)} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#087F75] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#066A62] sm:self-auto"><Plus size={16} /> Agregar producto</button>
+            </div>
 
-        <div className="flex flex-col justify-between gap-3 border-t border-[#E7EDF0] bg-[#FAFCFC] px-5 py-4 sm:flex-row sm:items-center">
-          <p className="text-xs text-[#64748B]">
-            Desplázate horizontalmente para ver todas las columnas.
-          </p>
-
-          <button
-            type="button"
-            onClick={agregarProducto}
-            className="inline-flex items-center gap-2 text-sm font-bold text-[#087F75] hover:text-[#065F58]"
-          >
-            <Plus size={16} />
-            Agregar otra fila
-          </button>
-        </div>
+            <div className="max-w-full overflow-x-auto">
+              <table className="w-full min-w-[1250px] border-collapse text-left">
+                <thead><tr className="bg-[#F3F7F8]">
+                  <th className="border-y border-r border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">#</th>
+                  {camposProducto.map((campo) => <th key={campo.key} style={{ minWidth: campo.width }} className="border-y border-r border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">{campo.label}</th>)}
+                  <th className="border-y border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">Acción</th>
+                </tr></thead>
+                <tbody>
+                  {item.productos.map((producto, productoIndex) => (
+                    <tr key={producto.id} className="group transition hover:bg-[#F8FCFB]">
+                      <td className="border-b border-r border-[#E8EDF0] px-3 py-2 text-xs font-semibold text-[#94A3B8]">{productoIndex + 1}</td>
+                      {camposProducto.map((campo) => (
+                        <td key={campo.key} className="border-b border-r border-[#E8EDF0] p-1.5">
+                          <input type={campo.type ?? 'text'} min={campo.type === 'number' ? '0' : undefined} step={campo.key === 'precio' ? '0.01' : campo.type === 'number' ? '0.01' : undefined} value={producto[campo.key]} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} placeholder="—" className="w-full rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40" />
+                        </td>
+                      ))}
+                      <td className="border-b border-[#E8EDF0] px-3 py-2"><button type="button" onClick={() => eliminarProducto(item.id, producto.id)} title="Eliminar producto" className="rounded-lg p-2 text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600"><Trash2 size={16} /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="border-t border-[#E7EDF0] bg-[#FAFCFC] px-5 py-3 text-xs text-[#64748B]">Los datos de zona, ubicación, concesión y tipo de PDV aplican a todos los productos de este bloque.</div>
+          </section>
+        ))}
       </div>
 
-      {/* Mensaje de acción */}
-      {mensaje && (
-        <div className="rounded-xl border border-[#BDE9DF] bg-[#E8F8F5] px-4 py-3 text-sm font-medium text-[#087F75]">
-          {mensaje}
-        </div>
-      )}
-
-      <p className="text-xs leading-5 text-[#94A3B8]">
-        Esta pantalla es una maqueta funcional de captura. Los datos aún
-        no se guardan permanentemente y los importes en pesos se
-        incorporarán cuando definamos las fórmulas.
-      </p>
+      {mensaje && <div className="rounded-xl border border-[#BDE9DF] bg-[#E8F8F5] px-4 py-3 text-sm font-medium text-[#087F75]">{mensaje}</div>}
+      <p className="text-xs leading-5 text-[#94A3B8]">Esta pantalla es una maqueta funcional de captura. Los datos aún no se guardan permanentemente y los importes calculados se definirán al conectar el backend y validar las fórmulas.</p>
     </div>
   );
 }
