@@ -162,7 +162,15 @@ export function MisConcesiones() {
         id: `RK-${Date.now()}`,
         evento: 'Cruz Azul vs León',
         estadio: 'Estadio Banorte',
-        concesiones: JSON.parse(JSON.stringify(concesiones)),
+        concesiones: concesiones.map((item) => ({
+          ...item,
+          productos: item.productos.map((producto) => ({
+            ...producto,
+            nombre: producto.nombre.trim() && item.datos.concesion.trim()
+              ? `${producto.nombre.trim()} (${item.datos.concesion.trim()})`
+              : producto.nombre,
+          })),
+        })),
         estado: 'Pendiente de revisión',
         fecha: new Date().toISOString(),
       };
@@ -271,6 +279,11 @@ export function MisConcesiones() {
                             </select>
                           ) : campo.key === 'descripcion' ? (
                             <input type="text" value={producto.descripcion} readOnly placeholder="Se genera automáticamente" className="w-full cursor-not-allowed rounded-md bg-[#F3F5F7] px-2 py-2 text-sm text-[#64748B] outline-none" />
+                          ) : campo.key === 'nombre' ? (
+                            <div className="flex min-w-0 items-center gap-1">
+                              <input type="text" value={producto.nombre} onChange={(e) => actualizarProducto(item.id, producto.id, 'nombre', e.target.value)} placeholder="Nombre del producto" className="min-w-0 flex-1 rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40" />
+                              {item.datos.concesion.trim() && producto.nombre.trim() && <span className="shrink-0 whitespace-nowrap text-xs text-[#64748B]">({item.datos.concesion.trim()})</span>}
+                            </div>
                           ) : (
                             <input type={campo.type ?? 'text'} min={campo.key === 'factor' ? '0.01' : campo.type === 'number' ? '0' : undefined} step={campo.type === 'number' ? '0.01' : undefined} value={producto[campo.key] ?? ''} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} placeholder={campo.key === 'codigoEan' ? 'Opcional' : '—'} className="w-full rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40" />
                           )}
