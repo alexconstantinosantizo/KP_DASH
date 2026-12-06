@@ -1,10 +1,19 @@
+
 import { useState } from 'react';
 import { Login } from './components/Login';
 import { PlatformHub } from './components/PlatformHub';
 import { AsistenciaDashboard } from './components/AsistenciaDashboard';
 import { NominaDashboard } from './components/NominaDashboard';
+import { ConcesionesDashboard } from './components/ConcesionesDashboard';
+import { ProveedorDashboard } from './components/ProveedorDashboard';
 
-type ViewState = 'login' | 'hub' | 'asistencia' | 'nomina';
+type ViewState =
+  | 'login'
+  | 'hub'
+  | 'asistencia'
+  | 'nomina'
+  | 'concesiones'
+  | 'proveedor';
 
 export function App() {
   const [view, setView] = useState<ViewState>('login');
@@ -13,14 +22,20 @@ export function App() {
     return <Login onLoginSuccess={() => setView('hub')} />;
   }
 
+  
   if (view === 'hub') {
     return (
-      <PlatformHub
-        onSelectPlatform={(platform) => setView(platform)}
-        onLogout={() => setView('login')}
-      />
+      <>
+        <PlatformHub
+          onSelectPlatform={(platform) => setView(platform)}
+          onLogout={() => setView('login')}
+        />
+
+       
+      </>
     );
   }
+
 
   if (view === 'asistencia') {
     return (
@@ -31,8 +46,24 @@ export function App() {
     );
   }
 
+  if (view === 'nomina') {
+    return (
+      <NominaDashboard
+        onChangePlatform={() => setView('hub')}
+        onLogout={() => setView('login')}
+      />
+    );
+  }
+
+  if (view === 'proveedor') {
+    return (
+      <ProveedorDashboard
+        onLogout={() => setView('login')}
+      />
+    );
+  }
   return (
-    <NominaDashboard
+    <ConcesionesDashboard
       onChangePlatform={() => setView('hub')}
       onLogout={() => setView('login')}
     />

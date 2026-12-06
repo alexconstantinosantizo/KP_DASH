@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -16,7 +17,6 @@ import {
   Settings,
   Grid,
   LogOut,
-  Moon,
   Bell,
   Calendar,
   Download,
@@ -30,6 +30,14 @@ import {
   ChevronRight,
   ChevronLeft,
   ArrowRight,
+  Menu,
+  X,
+  Sparkles,
+  TrendingUp,
+  CheckCircle2,
+  CircleAlert,
+  CalendarClock,
+  Activity,
 } from 'lucide-react';
 
 interface AsistenciaDashboardProps {
@@ -59,42 +67,60 @@ const kpiCards = [
     value: '148',
     sub: '+6 este mes',
     icon: Users,
-    iconBg: 'bg-blue-50 text-[#1D63ED]',
+    gradient: 'from-sky-100/90 to-blue-50/70',
+    iconBg: 'bg-sky-500',
+    valueColor: 'text-[#173B55]',
+    accent: 'bg-sky-500',
   },
   {
     title: 'Presentes',
     value: '119',
     sub: '80.4% del equipo',
     icon: UserCheck,
-    iconBg: 'bg-emerald-50 text-emerald-600',
+    gradient: 'from-emerald-100/90 to-teal-50/70',
+    iconBg: 'bg-[#16B8A6]',
+    valueColor: 'text-emerald-800',
+    accent: 'bg-[#16B8A6]',
   },
   {
     title: 'Ausentes',
     value: '8',
     sub: '5 con justificación',
     icon: UserX,
-    iconBg: 'bg-rose-50 text-rose-500',
+    gradient: 'from-rose-100/90 to-pink-50/70',
+    iconBg: 'bg-rose-500',
+    valueColor: 'text-rose-800',
+    accent: 'bg-rose-500',
   },
   {
     title: 'Con retardo',
     value: '7',
     sub: '-3 vs. ayer',
     icon: Timer,
-    iconBg: 'bg-amber-50 text-amber-500',
+    gradient: 'from-amber-100/90 to-orange-50/70',
+    iconBg: 'bg-amber-500',
+    valueColor: 'text-amber-800',
+    accent: 'bg-amber-500',
   },
   {
     title: 'Permiso / descanso',
     value: '9',
     sub: '6.1% del equipo',
     icon: CalendarCheck,
-    iconBg: 'bg-purple-50 text-purple-600',
+    gradient: 'from-violet-100/90 to-purple-50/70',
+    iconBg: 'bg-violet-500',
+    valueColor: 'text-violet-800',
+    accent: 'bg-violet-500',
   },
   {
     title: 'Sin registrar',
     value: '5',
     sub: 'Requiere atención',
     icon: HelpCircle,
-    iconBg: 'bg-slate-100 text-slate-500',
+    gradient: 'from-slate-200/90 to-slate-100/70',
+    iconBg: 'bg-slate-600',
+    valueColor: 'text-slate-800',
+    accent: 'bg-slate-500',
   },
 ];
 
@@ -108,421 +134,766 @@ const weeklyBars = [
   { day: 'Dom', pct: 40 },
 ];
 
+const recentActivity = [
+  {
+    initials: 'JP',
+    name: 'Juan Pérez García',
+    detail: 'Entrada registrada · 08:02',
+    status: 'Puntual',
+    color: 'bg-sky-500',
+    statusColor: 'bg-emerald-100 text-emerald-700',
+  },
+  {
+    initials: 'LG',
+    name: 'Laura González Díaz',
+    detail: 'Entrada registrada · 09:12',
+    status: 'Retardo',
+    color: 'bg-violet-500',
+    statusColor: 'bg-amber-100 text-amber-700',
+  },
+  {
+    initials: 'CR',
+    name: 'Carlos Ramírez Soto',
+    detail: 'Salida registrada · 14:05',
+    status: 'Salida',
+    color: 'bg-teal-600',
+    statusColor: 'bg-sky-100 text-sky-700',
+  },
+];
+
+const SidebarContent = ({
+  collapsed,
+  activeNav,
+  setActiveNav,
+  onChangePlatform,
+  onLogout,
+  onNavigate,
+}: {
+  collapsed: boolean;
+  activeNav: string;
+  setActiveNav: (id: string) => void;
+  onChangePlatform: () => void;
+  onLogout: () => void;
+  onNavigate?: () => void;
+}) => (
+  <>
+    <div className="flex flex-col min-h-0 flex-1">
+      <div className="h-[76px] px-5 flex items-center gap-3 border-b border-white/10 shrink-0">
+        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#16B8A6] to-[#C8F169] flex items-center justify-center text-[#101C2C] font-black text-xl shadow-lg shadow-teal-900/20 shrink-0">
+          K
+        </div>
+        {!collapsed && (
+          <div className="leading-tight">
+            <p className="font-extrabold text-xl tracking-tight text-white">
+              keep<span className="text-[#16B8A6]">cash</span>
+            </p>
+            <p className="text-[9px] text-slate-400 uppercase tracking-[0.2em] font-semibold">
+              Dynamic platform
+            </p>
+          </div>
+        )}
+      </div>
+
+      {!collapsed && (
+        <div className="px-5 pt-6 pb-2">
+          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
+            Gestión de personal
+          </p>
+        </div>
+      )}
+
+        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">        {navItems.map((item) => {
+          const Icon = item.icon;
+          const selected = activeNav === item.id;
+
+          return (
+            <button
+              key={item.id}
+              onClick={() => {
+                setActiveNav(item.id);
+                onNavigate?.();
+              }}
+              title={collapsed ? item.label : undefined}
+              className={`group w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left text-xs font-medium transition-all ${
+                selected
+                  ? 'bg-gradient-to-r from-[#16B8A6]/25 to-[#16B8A6]/5 text-white border border-[#16B8A6]/20 shadow-lg shadow-black/10'
+                  : 'text-slate-400 hover:text-white hover:bg-white/[0.06] border border-transparent'
+              }`}
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <Icon
+                  size={17}
+                  className={`shrink-0 ${
+                    selected
+                      ? 'text-[#16B8A6]'
+                      : 'text-slate-500 group-hover:text-slate-200'
+                  }`}
+                />
+                {!collapsed && (
+                  <span className="truncate">{item.label}</span>
+                )}
+              </span>
+
+              {!collapsed && item.dot && selected && (
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C8F169] shrink-0" />
+              )}
+
+              {!collapsed && item.badge && (
+                <span className="px-2 py-0.5 text-[10px] font-bold bg-rose-500/20 text-rose-300 rounded-full border border-rose-400/20">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+
+    <div className="p-3 border-t border-white/10 space-y-2 shrink-0">
+      {!collapsed && (
+        <div className="rounded-xl p-3 bg-gradient-to-br from-[#173B55] to-[#101C2C] border border-white/10">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#C8F169] shadow-[0_0_8px_#C8F169]" />
+            <span className="text-[11px] font-semibold text-white">
+              Sistema operativo
+            </span>
+          </div>
+          <p className="text-[10px] text-slate-400 mt-1 pl-4">
+            Servicios disponibles
+          </p>
+        </div>
+      )}
+
+      <button
+        onClick={onChangePlatform}
+        title={collapsed ? 'Cambiar plataforma' : undefined}
+        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+      >
+        <Grid size={17} />
+        {!collapsed && <span>Cambiar plataforma</span>}
+      </button>
+
+      <button
+        onClick={onLogout}
+        title={collapsed ? 'Cerrar sesión' : undefined}
+        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
+      >
+        <LogOut size={17} />
+        {!collapsed && <span>Cerrar sesión</span>}
+      </button>
+    </div>
+  </>
+);
+
 export const AsistenciaDashboard: React.FC<AsistenciaDashboardProps> = ({
   onChangePlatform,
   onLogout,
 }) => {
   const [activeNav, setActiveNav] = useState('dashboard');
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [period, setPeriod] = useState('Esta semana');
+
+  const currentSection =
+    navItems.find((item) => item.id === activeNav)?.label ?? 'Dashboard';
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] flex text-slate-900">
-      {/* Sidebar Oscuro fijo a la altura de la ventana */}
+    <div className="min-h-screen flex text-[#101C2C] bg-[#EAF0EF]">
+      {/* Fondo y área principal */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute -top-40 right-0 w-[600px] h-[600px] rounded-full bg-[#16B8A6]/10 blur-[110px]" />
+        <div className="absolute bottom-0 left-1/3 w-[500px] h-[400px] rounded-full bg-[#C8F169]/10 blur-[110px]" />
+      </div>
+
+      {/* Sidebar escritorio */}
       <aside
-        className={`relative h-screen sticky top-0 bg-[#0B1324] text-slate-300 flex flex-col justify-between shrink-0 border-r border-slate-800/80 transition-all duration-200 ${
-          collapsed ? 'w-[72px]' : 'w-64'
+        className={`hidden lg:flex relative z-20 h-screen sticky top-0 bg-[#101C2C] text-slate-300 flex-col shrink-0 border-r border-white/5 transition-all duration-300 ${
+          collapsed ? 'w-[82px]' : 'w-[276px]'
         }`}
       >
-        {/* Botón circular para colapsar menú */}
         <button
           onClick={() => setCollapsed(!collapsed)}
           title={collapsed ? 'Expandir menú' : 'Colapsar menú'}
-          className="hidden lg:flex absolute -right-3 top-14 z-20 w-6 h-6 rounded-full bg-white border border-slate-200 text-slate-600 hover:text-slate-900 items-center justify-center shadow-sm cursor-pointer"
+          className="absolute -right-3 top-[88px] z-30 w-7 h-7 rounded-full bg-[#C8F169] text-[#101C2C] border-2 border-[#101C2C] items-center justify-center shadow-lg hidden lg:flex hover:scale-105 transition-transform"
         >
-          {collapsed ? <ChevronRight size={13} /> : <ChevronLeft size={13} />}
+          {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
         </button>
 
-        {/* Parte superior: Logo + Navegación */}
-        <div className="flex flex-col min-h-0 flex-1">
-          {/* Logo */}
-          <div className="h-14 px-4 flex items-center gap-2.5 border-b border-slate-800/70 shrink-0">
-            <div className="w-8 h-8 rounded-full bg-white text-[#0B1324] flex items-center justify-center font-extrabold text-base shrink-0">
-              K
-            </div>
-            {!collapsed && (
-              <span className="font-bold text-lg tracking-tight text-white">
-                keep<span className="text-[#38BDF8]">cash</span>
-              </span>
-            )}
-          </div>
-
-          {/* Navegación principal */}
-          <nav className="flex-1 px-2.5 py-2 space-y-0.5 overflow-y-auto sidebar-scroll">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isSelected = activeNav === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveNav(item.id)}
-                  title={collapsed ? item.label : undefined}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#16223B] text-white'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon
-                      size={15}
-                      className={`shrink-0 ${
-                        isSelected ? 'text-[#38BDF8]' : 'text-slate-400'
-                      }`}
-                    />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
-                  </span>
-
-                  {!collapsed && item.dot && isSelected && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] shrink-0" />
-                  )}
-                  {!collapsed && item.badge && (
-                    <span className="px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full shrink-0">
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Footer del Sidebar siempre visible abajo */}
-        <div className="p-2.5 border-t border-slate-800/80 space-y-1.5 shrink-0 bg-[#0B1324]">
-          <button
-            onClick={onChangePlatform}
-            title={collapsed ? 'Cambiar plataforma' : undefined}
-            className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer"
-          >
-            <Grid size={15} className="text-slate-400 shrink-0" />
-            {!collapsed && <span>Cambiar plataforma</span>}
-          </button>
-
-          {!collapsed && (
-            <div className="px-3 py-2 rounded-lg bg-[#111C33] border border-slate-800">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-[11px] font-semibold text-white">
-                  Sistema operativo
-                </span>
-              </div>
-              <p className="text-[10px] text-slate-400 mt-0.5 pl-4">
-                Todos los servicios activos
-              </p>
-            </div>
-          )}
-
-          <button
-            onClick={onLogout}
-            title={collapsed ? 'Cerrar sesión' : undefined}
-            className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-rose-400 hover:bg-slate-800/50 transition-colors cursor-pointer"
-          >
-            <LogOut size={15} className="shrink-0" />
-            {!collapsed && <span>Cerrar sesión</span>}
-          </button>
-        </div>
+        <SidebarContent
+          collapsed={collapsed}
+          activeNav={activeNav}
+          setActiveNav={setActiveNav}
+          onChangePlatform={onChangePlatform}
+          onLogout={onLogout}
+        />
       </aside>
 
-      {/* Área Principal */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Menú móvil */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            aria-label="Cerrar menú"
+            onClick={() => setMobileMenuOpen(false)}
+            className="absolute inset-0 bg-[#101C2C]/60 backdrop-blur-sm"
+          />
+          <aside className="relative w-[290px] max-w-[85vw] h-full bg-[#101C2C] flex flex-col shadow-2xl">
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="absolute top-5 right-4 z-10 text-slate-400 hover:text-white p-2"
+              aria-label="Cerrar menú"
+            >
+              <X size={19} />
+            </button>
+            <SidebarContent
+              collapsed={false}
+              activeNav={activeNav}
+              setActiveNav={setActiveNav}
+              onChangePlatform={onChangePlatform}
+              onLogout={onLogout}
+              onNavigate={() => setMobileMenuOpen(false)}
+            />
+          </aside>
+        </div>
+      )}
+
+      {/* Contenido */}
+      <div className="relative z-10 flex-1 min-w-0 flex flex-col">
         {/* Topbar */}
-        <header className="h-14 bg-white border-b border-slate-200/80 px-6 flex items-center justify-between sticky top-0 z-10">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-400">Control de trabajadores</span>
-            <span className="text-slate-300">/</span>
-            <span className="font-semibold text-slate-800">Dashboard</span>
+        <header className="h-[76px] px-4 sm:px-6 lg:px-9 flex items-center justify-between sticky top-0 z-30 bg-[#F3F5F7]/85 backdrop-blur-xl border-b border-white/70">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-white/80 border border-slate-200 text-[#173B55]"
+              aria-label="Abrir menú"
+            >
+              <Menu size={19} />
+            </button>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                <span className="hidden sm:inline">KeepCash</span>
+                <ChevronRight size={12} className="hidden sm:inline" />
+                <span>Control de trabajadores</span>
+              </div>
+              <p className="text-sm font-bold text-[#173B55] truncate">
+                {currentSection}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <button className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
-              <Moon size={17} />
-            </button>
-            <button className="relative p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
-              <Bell size={17} />
-              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500" />
-            </button>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <div className="hidden md:flex items-center gap-2 rounded-full px-3 py-2 bg-white/70 border border-white">
+              <span className="w-2 h-2 rounded-full bg-[#16B8A6]" />
+              <span className="text-[10px] font-semibold text-slate-500">
+                Panel de asistencia
+              </span>
+            </div>
 
-            <div className="h-6 w-px bg-slate-200" />
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifications(!showNotifications)}
+                className="relative w-10 h-10 flex items-center justify-center rounded-xl bg-white/80 border border-white text-slate-500 hover:text-[#173B55] hover:shadow-sm transition-all"
+                aria-label="Notificaciones"
+              >
+                <Bell size={17} />
+                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 border-2 border-white" />
+              </button>
+
+              {showNotifications && (
+                <div className="absolute right-0 top-12 w-72 rounded-2xl bg-white shadow-xl border border-slate-100 p-4 z-50">
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="text-sm font-bold text-[#173B55]">
+                      Notificaciones
+                    </p>
+                    <span className="text-[10px] text-slate-400">Demo</span>
+                  </div>
+                  <div className="flex gap-3 py-3 border-t border-slate-100">
+                    <CircleAlert size={17} className="text-amber-500 shrink-0" />
+                    <div>
+                      <p className="text-xs font-semibold text-slate-700">
+                        Incidencias pendientes
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Hay registros que necesitan revisión
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-3 py-3 border-t border-slate-100">
+                    <CheckCircle2 size={17} className="text-emerald-500 shrink-0" />
+                    <div>
+                      <p className="text-xs font-semibold text-slate-700">
+                        Sistema disponible
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Los servicios están activos
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="h-8 w-px bg-slate-200 hidden sm:block" />
 
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-md bg-[#0EA5E9] text-white text-xs font-bold flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#173B55] to-[#16B8A6] text-white text-xs font-bold flex items-center justify-center shadow-md">
                 AM
               </div>
               <div className="hidden sm:block leading-tight">
-                <p className="text-xs font-semibold text-slate-800">Andrea Morales</p>
-                <p className="text-[11px] text-slate-400">Administradora</p>
+                <p className="text-xs font-bold text-[#173B55]">
+                  Andrea Morales
+                </p>
+                <p className="text-[10px] text-slate-400">Administradora</p>
               </div>
-              <ChevronDown size={14} className="text-slate-400" />
+              <ChevronDown size={14} className="text-slate-400 hidden sm:block" />
             </div>
           </div>
         </header>
 
-        {/* Contenido del Dashboard */}
-        <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
-          {/* Encabezado y Acciones */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-bold tracking-wider text-[#1D63ED] uppercase">
-                RESUMEN GENERAL
-              </p>
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1 tracking-tight">
-                Buenos días, Andrea
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Este es el panorama de asistencia de tu equipo hoy.
-              </p>
-            </div>
+        <main className="flex-1 w-full max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-9 space-y-6 lg:space-y-7">
+          {/* Hero */}
+          <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#101C2C] via-[#173B55] to-[#145B63] p-6 sm:p-8 lg:p-9 text-white shadow-xl shadow-[#173B55]/10">
+            <div className="absolute -right-12 -top-28 w-80 h-80 rounded-full border-[42px] border-[#16B8A6]/10" />
+            <div className="absolute right-32 -bottom-36 w-72 h-72 rounded-full bg-[#16B8A6]/15 blur-3xl" />
+            <div className="absolute right-10 bottom-0 w-44 h-44 bg-[#C8F169]/10 blur-3xl rounded-full" />
 
-            <div className="flex items-center gap-3">
-              <button className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer">
-                <Calendar size={14} className="text-slate-400" />
-                <span>18 de junio, 2025</span>
-                <ChevronDown size={14} className="text-slate-400" />
-              </button>
-              <button className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F172A] hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-2xs transition-colors cursor-pointer">
-                <Download size={14} />
-                <span>Descargar reporte</span>
-              </button>
-            </div>
-          </div>
-
-          {/* 6 Tarjetas KPI */}
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-            {kpiCards.map((card, idx) => {
-              const Icon = card.icon;
-              return (
-                <motion.div
-                  key={card.title}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: idx * 0.04 }}
-                  className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs flex flex-col justify-between"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center ${card.iconBg}`}
-                      >
-                        <Icon size={15} />
-                      </div>
-                      <span className="text-[11px] font-medium text-slate-500">
-                        {card.title}
-                      </span>
-                    </div>
-                    <MoreHorizontal size={14} className="text-slate-300" />
-                  </div>
-
-                  <div className="mt-4">
-                    <p className="text-2xl font-bold text-slate-900">{card.value}</p>
-                    <p className="text-[11px] text-slate-400 mt-1">{card.sub}</p>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-
-          {/* Fila Central: Gráfica Semanal + Anillo de Puntualidad */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Asistencia Semanal */}
-            <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 p-6 shadow-2xs flex flex-col justify-between">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">Asistencia semanal</h2>
-                  <p className="text-xs text-slate-400 mt-0.5">Entradas registradas por día</p>
-                  <div className="flex items-center gap-2.5 mt-4">
-                    <span className="text-2xl font-bold text-slate-900">92.6%</span>
-                    <span className="px-2 py-0.5 text-[11px] font-bold bg-emerald-50 text-emerald-600 rounded-full">
-                      • +2.4%
-                    </span>
-                    <span className="text-xs text-slate-400">promedio de asistencia</span>
-                  </div>
+            <div className="relative flex flex-col xl:flex-row xl:items-end justify-between gap-7">
+              <div className="max-w-2xl">
+                <div className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 bg-white/10 border border-white/10 text-[#C8F169] text-[10px] font-bold tracking-[0.16em] uppercase">
+                  <Sparkles size={13} />
+                  Control de asistencia
                 </div>
 
-                <button className="inline-flex items-center gap-2 px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">
-                  <span>Esta semana</span>
-                  <ChevronDown size={13} className="text-slate-400" />
+                <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight mt-4 leading-tight">
+                  Buenos días, Andrea
+                  <span className="text-[#C8F169]">.</span>
+                </h1>
+
+                <p className="text-sm text-slate-300 mt-3 max-w-xl leading-relaxed">
+                  Este es el panorama de asistencia de tu equipo. Consulta
+                  registros, identifica incidencias y mantén todo bajo control.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 mt-6">
+                  <div className="flex items-center gap-2 rounded-xl bg-white/10 border border-white/10 px-3 py-2">
+                    <Activity size={15} className="text-[#16B8A6]" />
+                    <span className="text-[11px] font-medium text-slate-200">
+                      Operación en seguimiento
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-xl bg-white/10 border border-white/10 px-3 py-2">
+                    <Users size={15} className="text-[#C8F169]" />
+                    <span className="text-[11px] font-medium text-slate-200">
+                      148 trabajadores
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button className="inline-flex items-center gap-2 px-4 py-3 bg-white/10 hover:bg-white/15 border border-white/15 rounded-xl text-xs font-semibold text-white transition-colors">
+                  <Calendar size={15} className="text-[#C8F169]" />
+                  18 de junio, 2025
+                  <ChevronDown size={14} className="text-slate-300" />
+                </button>
+                <button className="inline-flex items-center gap-2 px-4 py-3 bg-[#C8F169] hover:bg-[#d7fa88] text-[#101C2C] rounded-xl text-xs font-bold shadow-lg shadow-black/10 transition-colors">
+                  <Download size={15} />
+                  Descargar reporte
                 </button>
               </div>
+            </div>
+          </section>
 
-              {/* Barras */}
-              <div className="mt-8 pt-4 border-b border-slate-100 grid grid-cols-7 gap-3 items-end h-44 px-2">
+          {/* KPI */}
+          <section>
+            <div className="flex items-center justify-between mb-4 px-1">
+              <div>
+                <p className="text-[10px] font-bold tracking-[0.18em] text-[#16A99B] uppercase">
+                  Indicadores principales
+                </p>
+                <h2 className="text-lg font-extrabold text-[#173B55] mt-1">
+                  Resumen de hoy
+                </h2>
+              </div>
+              <span className="text-[10px] font-semibold text-slate-400 bg-white/70 border border-white px-3 py-1.5 rounded-full">
+                Datos de demostración
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
+              {kpiCards.map((card, idx) => {
+                const Icon = card.icon;
+
+                return (
+                  <motion.div
+                    key={card.title}
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: idx * 0.05 }}
+                    className={`relative overflow-hidden rounded-2xl border border-white/80 bg-gradient-to-br ${card.gradient} p-4 sm:p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300`}
+                  >
+                    <div className="absolute -right-7 -top-8 w-24 h-24 rounded-full bg-white/30" />
+                    <div className="relative flex items-center justify-between gap-2">
+                      <div className={`w-9 h-9 rounded-xl ${card.iconBg} text-white flex items-center justify-center shadow-md`}>
+                        <Icon size={17} />
+                      </div>
+                      <MoreHorizontal size={17} className="text-slate-400/70" />
+                    </div>
+
+                    <div className="relative mt-5">
+                      <p className="text-[10px] sm:text-[11px] font-semibold text-slate-500 leading-tight min-h-7">
+                        {card.title}
+                      </p>
+                      <p className={`text-3xl sm:text-[34px] font-extrabold tracking-tight ${card.valueColor}`}>
+                        {card.value}
+                      </p>
+                      <p className="text-[10px] text-slate-500 mt-1 font-medium">
+                        {card.sub}
+                      </p>
+                    </div>
+                    <div className={`absolute bottom-0 left-0 right-0 h-1 ${card.accent} opacity-70`} />
+                  </motion.div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Gráficas */}
+          <section className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+            {/* Asistencia semanal */}
+            <div className="xl:col-span-2 rounded-[24px] bg-white/85 backdrop-blur-sm border border-white shadow-sm p-5 sm:p-7">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
+                      <TrendingUp size={16} />
+                    </div>
+                    <h2 className="text-sm font-extrabold text-[#173B55]">
+                      Asistencia semanal
+                    </h2>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-2">
+                    Entradas registradas por día
+                  </p>
+                </div>
+
+                <select
+                  value={period}
+                  onChange={(e) => setPeriod(e.target.value)}
+                  className="text-[11px] font-semibold text-slate-600 bg-[#F3F7F6] border border-slate-100 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-[#16B8A6]/30"
+                >
+                  <option>Esta semana</option>
+                  <option>Semana anterior</option>
+                  <option>Últimos 30 días</option>
+                </select>
+              </div>
+
+              <div className="flex items-end gap-3 mt-6">
+                <p className="text-4xl font-extrabold tracking-tight text-[#173B55]">
+                  92.6%
+                </p>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold mb-1">
+                  <TrendingUp size={12} />
+                  +2.4%
+                </span>
+                <span className="text-[10px] text-slate-400 mb-1">
+                  promedio de asistencia
+                </span>
+              </div>
+
+              <div className="mt-7 h-48 grid grid-cols-7 gap-2 sm:gap-4 items-end px-1">
                 {weeklyBars.map((bar, idx) => (
-                  <div key={bar.day} className="flex flex-col items-center h-full justify-end">
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: `${bar.pct}%` }}
-                      transition={{ duration: 0.5, delay: 0.1 + idx * 0.05 }}
-                      className="w-full max-w-[38px] bg-[#1D63ED] hover:bg-[#1752C9] rounded-t-md transition-colors"
-                      title={`${bar.day}: ${bar.pct}%`}
-                    />
+                  <div
+                    key={bar.day}
+                    className="h-full flex flex-col items-center justify-end gap-2"
+                  >
+                    <span className="text-[9px] sm:text-[10px] font-bold text-slate-400">
+                      {bar.pct}%
+                    </span>
+                    <div className="relative w-full max-w-[48px] h-[78%] flex items-end rounded-t-xl bg-slate-100 overflow-hidden">
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{ height: `${bar.pct}%` }}
+                        transition={{
+                          duration: 0.65,
+                          delay: 0.12 + idx * 0.06,
+                          ease: 'easeOut',
+                        }}
+                        className={`w-full rounded-t-xl ${
+                          idx === 3
+                            ? 'bg-gradient-to-t from-[#119D91] to-[#64D7B9]'
+                            : 'bg-gradient-to-t from-[#173B55] to-[#16B8A6]'
+                        }`}
+                      />
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {bar.day}
+                    </span>
                   </div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 gap-3 px-2 pt-2 text-center">
-                {weeklyBars.map((bar) => (
-                  <span key={bar.day} className="text-[11px] font-medium text-slate-400">
-                    {bar.day}
-                  </span>
-                ))}
+
+              <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10px] text-slate-400">
+                  Comparativo de registros por día
+                </span>
+                <span className="inline-flex items-center gap-2 text-[10px] font-semibold text-[#16A99B]">
+                  <span className="w-2 h-2 rounded-full bg-[#16B8A6]" />
+                  Nivel de asistencia
+                </span>
               </div>
             </div>
 
-            {/* Puntualidad (Donut Chart) */}
-            <div className="bg-white rounded-xl border border-slate-200/80 p-6 shadow-2xs flex flex-col justify-between">
-              <div className="flex items-start justify-between">
+            {/* Puntualidad */}
+            <div className="rounded-[24px] bg-gradient-to-br from-[#E4F5EF] via-white to-[#E8F0F8] border border-white shadow-sm p-5 sm:p-7 flex flex-col">
+              <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">Puntualidad</h2>
-                  <p className="text-xs text-slate-400 mt-0.5">Registros del mes</p>
+                  <p className="text-[10px] font-bold tracking-[0.16em] uppercase text-[#16A99B]">
+                    Indicador mensual
+                  </p>
+                  <h2 className="text-sm font-extrabold text-[#173B55] mt-1">
+                    Puntualidad
+                  </h2>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Registros del mes
+                  </p>
                 </div>
-                <MoreHorizontal size={16} className="text-slate-400" />
+                <div className="w-9 h-9 rounded-xl bg-white text-[#16A99B] flex items-center justify-center shadow-sm">
+                  <Timer size={17} />
+                </div>
               </div>
 
-              {/* SVG Ring */}
-              <div className="relative w-40 h-40 mx-auto my-4 flex items-center justify-center">
+              <div className="relative w-44 h-44 mx-auto my-5 flex items-center justify-center">
                 <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
                   <circle
                     cx="50"
                     cy="50"
-                    r="40"
-                    fill="transparent"
-                    stroke="#E2E8F0"
+                    r="39"
+                    fill="none"
+                    stroke="#DCE8E6"
                     strokeWidth="10"
                   />
                   <motion.circle
                     cx="50"
                     cy="50"
-                    r="40"
-                    fill="transparent"
-                    stroke="#1D63ED"
+                    r="39"
+                    fill="none"
+                    stroke="#16B8A6"
                     strokeWidth="10"
                     strokeLinecap="round"
-                    strokeDasharray="251.2"
-                    initial={{ strokeDashoffset: 251.2 }}
-                    animate={{ strokeDashoffset: 251.2 * (1 - 0.87) }}
-                    transition={{ duration: 0.8, ease: 'easeOut' }}
+                    strokeDasharray="245.04"
+                    initial={{ strokeDashoffset: 245.04 }}
+                    animate={{ strokeDashoffset: 245.04 * (1 - 0.87) }}
+                    transition={{ duration: 1, ease: 'easeOut' }}
                   />
                 </svg>
                 <div className="absolute text-center">
-                  <p className="text-2xl font-bold text-slate-900">87%</p>
-                  <p className="text-[10px] text-slate-400">Puntualidad</p>
+                  <p className="text-[38px] font-extrabold tracking-tight text-[#173B55]">
+                    87%
+                  </p>
+                  <p className="text-[10px] font-semibold text-slate-400">
+                    Puntualidad
+                  </p>
                 </div>
               </div>
 
-              {/* Leyenda */}
-              <div className="space-y-2.5 text-xs pt-2 border-t border-slate-100">
+              <div className="space-y-3 mt-auto pt-4 border-t border-white">
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-slate-500">
-                    <span className="w-2 h-2 rounded-full bg-[#1D63ED]" />
+                  <span className="flex items-center gap-2 text-[11px] text-slate-500">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#16B8A6]" />
                     Puntuales
                   </span>
-                  <span className="font-bold text-slate-800">1,986</span>
+                  <span className="text-xs font-extrabold text-[#173B55]">
+                    1,986
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-slate-500">
-                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                  <span className="flex items-center gap-2 text-[11px] text-slate-500">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                     Retardos
                   </span>
-                  <span className="font-bold text-slate-800">186</span>
+                  <span className="text-xs font-extrabold text-[#173B55]">
+                    186
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-slate-500">
-                    <span className="w-2 h-2 rounded-full bg-slate-300" />
+                  <span className="flex items-center gap-2 text-[11px] text-slate-500">
+                    <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
                     Incidencias
                   </span>
-                  <span className="font-bold text-slate-800">74</span>
+                  <span className="text-xs font-extrabold text-[#173B55]">
+                    74
+                  </span>
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Fila Inferior: Actividad Reciente + Requieren Atención */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Actividad e incidencias */}
+          <section className="grid grid-cols-1 xl:grid-cols-2 gap-5">
             {/* Actividad reciente */}
-            <div className="bg-white rounded-xl border border-slate-200/80 p-6 shadow-2xs">
-              <div className="flex items-center justify-between mb-4">
+            <div className="rounded-[24px] bg-white/85 backdrop-blur-sm border border-white shadow-sm p-5 sm:p-7">
+              <div className="flex items-center justify-between gap-3 mb-5">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">Actividad reciente</h2>
-                  <p className="text-xs text-slate-400">Últimos movimientos biométricos</p>
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
+                      <Fingerprint size={16} />
+                    </div>
+                    <h2 className="text-sm font-extrabold text-[#173B55]">
+                      Actividad reciente
+                    </h2>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-2">
+                    Últimos movimientos biométricos
+                  </p>
                 </div>
-                <button className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer">
-                  <span>Ver historial</span>
+                <button
+                  onClick={() => setActiveNav('historial')}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#149F94] hover:text-[#173B55] transition-colors"
+                >
+                  Ver historial
                   <ArrowRight size={13} />
                 </button>
               </div>
 
               <div className="divide-y divide-slate-100">
-                <div className="py-3 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-[#1D63ED] text-white text-xs font-bold flex items-center justify-center">
-                      JP
+                {recentActivity.map((person) => (
+                  <div
+                    key={person.initials}
+                    className="py-3.5 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`w-10 h-10 rounded-xl ${person.color} text-white text-[11px] font-extrabold flex items-center justify-center shadow-sm shrink-0`}>
+                        {person.initials}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-700 truncate">
+                          {person.name}
+                        </p>
+                        <p className="text-[10px] text-slate-400 mt-1">
+                          {person.detail}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-800">Juan Pérez García</p>
-                      <p className="text-[11px] text-slate-400">Entrada registrada · 08:02</p>
-                    </div>
+                    <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full shrink-0 ${person.statusColor}`}>
+                      {person.status}
+                    </span>
                   </div>
-                  <span className="px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-600 rounded-full">
-                    Puntual
-                  </span>
-                </div>
+                ))}
+              </div>
 
-                <div className="py-3 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-[#1D63ED] text-white text-xs font-bold flex items-center justify-center">
-                      LG
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-800">Laura González Díaz</p>
-                      <p className="text-[11px] text-slate-400">Entrada registrada · 09:12</p>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-600 rounded-full">
-                    Retardo
-                  </span>
-                </div>
+              <div className="mt-3 rounded-xl bg-[#F0F8F6] p-3 flex items-center gap-2">
+                <CheckCircle2 size={15} className="text-[#16A99B]" />
+                <p className="text-[10px] text-slate-500">
+                  Los movimientos mostrados son registros de demostración.
+                </p>
               </div>
             </div>
 
             {/* Requieren atención */}
-            <div className="bg-white rounded-xl border border-slate-200/80 p-6 shadow-2xs">
-              <div className="flex items-center justify-between mb-4">
+            <div className="rounded-[24px] bg-white/85 backdrop-blur-sm border border-white shadow-sm p-5 sm:p-7">
+              <div className="flex items-center justify-between gap-3 mb-5">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">Requieren atención</h2>
-                  <p className="text-xs text-slate-400">Incidencias detectadas hoy</p>
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-500 flex items-center justify-center">
+                      <AlertTriangle size={16} />
+                    </div>
+                    <h2 className="text-sm font-extrabold text-[#173B55]">
+                      Requieren atención
+                    </h2>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-2">
+                    Incidencias detectadas hoy
+                  </p>
                 </div>
-                <span className="w-6 h-6 rounded-full bg-rose-50 text-rose-500 text-xs font-bold flex items-center justify-center">
+                <span className="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 text-xs font-extrabold flex items-center justify-center">
                   6
                 </span>
               </div>
 
               <div className="space-y-3">
-                <div className="p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors flex items-center justify-between cursor-pointer">
+                <button
+                  onClick={() => setActiveNav('incidencias')}
+                  className="w-full text-left p-4 rounded-2xl border border-amber-100 bg-gradient-to-r from-amber-50 to-white hover:shadow-md transition-all flex items-center justify-between gap-3 group"
+                >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center">
-                      <Clock size={16} />
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                      <Clock size={18} />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-slate-800">3 entradas sin salida</p>
-                      <p className="text-[11px] text-slate-400">Del turno vespertino de ayer</p>
+                      <p className="text-xs font-extrabold text-slate-700">
+                        3 entradas sin salida
+                      </p>
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        Del turno vespertino de ayer
+                      </p>
                     </div>
                   </div>
-                  <ChevronRight size={15} className="text-slate-400" />
-                </div>
+                  <ChevronRight size={17} className="text-slate-400 group-hover:text-amber-600 transition-colors" />
+                </button>
 
-                <div className="p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors flex items-center justify-between cursor-pointer">
+                <button
+                  onClick={() => setActiveNav('incidencias')}
+                  className="w-full text-left p-4 rounded-2xl border border-rose-100 bg-gradient-to-r from-rose-50 to-white hover:shadow-md transition-all flex items-center justify-between gap-3 group"
+                >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center">
-                      <AlertTriangle size={16} />
+                    <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                      <UserX size={18} />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-slate-800">2 ausencias sin justificar</p>
-                      <p className="text-[11px] text-slate-400">Requieren revisión</p>
+                      <p className="text-xs font-extrabold text-slate-700">
+                        2 ausencias sin justificar
+                      </p>
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        Requieren revisión
+                      </p>
                     </div>
                   </div>
-                  <ChevronRight size={15} className="text-slate-400" />
-                </div>
+                  <ChevronRight size={17} className="text-slate-400 group-hover:text-rose-600 transition-colors" />
+                </button>
+
+                <button
+                  onClick={() => setActiveNav('turnos')}
+                  className="w-full text-left p-4 rounded-2xl border border-sky-100 bg-gradient-to-r from-sky-50 to-white hover:shadow-md transition-all flex items-center justify-between gap-3 group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+                      <CalendarClock size={18} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-extrabold text-slate-700">
+                        1 ajuste de horario pendiente
+                      </p>
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        Validación de turno
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight size={17} className="text-slate-400 group-hover:text-sky-600 transition-colors" />
+                </button>
               </div>
+
+              <button
+                onClick={() => setActiveNav('incidencias')}
+                className="w-full mt-4 py-3 rounded-xl bg-[#173B55] hover:bg-[#214d68] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+              >
+                Revisar incidencias
+                <ArrowRight size={14} />
+              </button>
             </div>
-          </div>
+          </section>
+
+          {/* Footer */}
+          <footer className="flex flex-col sm:flex-row items-center justify-between gap-2 px-1 pt-1 pb-3">
+            <div className="flex items-center gap-2 text-[10px] text-slate-400">
+              <span className="w-2 h-2 rounded-full bg-[#16B8A6]" />
+              KeepCash Dynamic · Control de trabajadores
+            </div>
+            <p className="text-[10px] text-slate-400">
+              Interfaz de demostración · Datos ilustrativos
+            </p>
+          </footer>
         </main>
       </div>
     </div>

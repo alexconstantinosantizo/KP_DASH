@@ -2,14 +2,15 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowUpRight, BarChart3, Bell, ChevronRight, CircleHelp, Command,
-  LogOut, Search, Settings2, Users, Wallet, Zap,
+  LogOut, Search, Settings2, Store, Users, Wallet, Zap,
 } from 'lucide-react';
 
 const logo = new URL('../assets/KCCORTO.PNG', import.meta.url).href;
 
 interface PlatformHubProps {
-  onSelectPlatform: (platform: 'asistencia' | 'nomina') => void;
-  onLogout: () => void;
+  onSelectPlatform: (
+  platform: 'asistencia' | 'nomina' | 'concesiones' | 'proveedor'
+) => void;
 }
 
 const platforms = [
@@ -37,7 +38,36 @@ const platforms = [
     tint: '#EEF2FF',
     status: 'PERIODO ACTIVO',
   },
+
+  {
+    id: 'concesiones' as const,
+    eyebrow: 'EVENTOS Y PUNTOS DE VENTA',
+    title: 'KeepCash Concesiones',
+    description: 'Administra estadios, eventos, empresas proveedoras, concesiones y productos para su configuración POS.',
+    metric: '01',
+    metricLabel: 'evento de demostración',
+    icon: Store,
+    accent: '#16B8A6',
+    tint: '#E8F8F5',
+    status: 'NUEVO MÓDULO',
+  },
+
+
+  {
+    id: 'proveedor' as const,
+    eyebrow: 'PORTAL EXCLUSIVO PARA PROVEEDORES',
+    title: 'Portal RK',
+    description: 'Registra tus eventos, concesiones, productos, precios y porcentajes. Da seguimiento a tus envíos y revisiones.',
+    metric: 'RK',
+    metricLabel: 'portal de proveedor',
+    icon: Store,
+    accent: '#087F75',
+    tint: '#DDF7EF',
+    status: 'PORTAL DE PROVEEDOR',
+  },
 ];
+
+
 
 export const PlatformHub: React.FC<PlatformHubProps> = ({ onSelectPlatform, onLogout }) => {
   return (
