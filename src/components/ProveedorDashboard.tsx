@@ -2,12 +2,14 @@
 import { useState } from 'react';
 import { MisConcesiones } from './MisConcesiones';
 import { MisEnvios } from './MisEnvios';
+import { MisBorradores } from './MisBorradores';
 import {
   LayoutDashboard,
   CalendarDays,
   Store,
   Package,
   FileClock,
+  Save,
   UserRound,
   Bell,
   Search,
@@ -29,6 +31,7 @@ type Section =
   | 'eventos'
   | 'concesiones'
   | 'envios'
+  | 'borradores'
   | 'cuenta';
 
 const menuItems = [
@@ -36,6 +39,7 @@ const menuItems = [
   { id: 'eventos' as const, label: 'Mis eventos', icon: CalendarDays },
   { id: 'concesiones' as const, label: 'Mis concesiones', icon: Store },
   { id: 'envios' as const, label: 'Mis envíos', icon: FileClock },
+  { id: 'borradores' as const, label: 'Mis borradores', icon: Save },
   { id: 'cuenta' as const, label: 'Mi cuenta', icon: UserRound },
 ];
 
@@ -43,6 +47,7 @@ export function ProveedorDashboard({
   onLogout,
 }: ProveedorDashboardProps) {
   const [section, setSection] = useState<Section>('inicio');
+  const [borradorAEditar, setBorradorAEditar] = useState<string | null>(null);
 
   const eventName = 'Cruz Azul vs León';
   const stadiumName = 'Estadio Banorte';
@@ -52,6 +57,7 @@ export function ProveedorDashboard({
     eventos: 'Mis eventos',
     concesiones: 'Mis concesiones',
     envios: 'Mis envíos',
+    borradores: 'Mis borradores',
     cuenta: 'Mi cuenta',
   };
 
@@ -244,7 +250,9 @@ export function ProveedorDashboard({
             </section>
           )}
 
-          {section === 'concesiones' && <MisConcesiones />}
+          {section === 'concesiones' && <MisConcesiones borradorAEditar={borradorAEditar} />}
+
+          {section === 'borradores' && <MisBorradores onEditar={(id) => { setBorradorAEditar(id); setSection('concesiones'); }} />
 
           {section === 'envios' && <MisEnvios />}
 
