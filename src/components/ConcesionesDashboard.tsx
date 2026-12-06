@@ -53,7 +53,7 @@ const readSubmissions = (): ReviewSubmission[] => {
 };
 
 const exportSubmission = (submission: ReviewSubmission) => {
-  const headers = ['Folio', 'Evento', 'Estadio', 'Fecha de envío', 'Estado de revisión', 'Zona', 'Ubicación', 'Concesión', 'Tipo de PDV', 'Nombre del producto', 'Descripción', 'Precio', 'Precio original', 'Factor', 'Categoría', 'Tipo de producto', 'Código EAN', 'Observaciones KeepCash'];
+  const headers = ['Folio', 'Evento', 'Estadio', 'Fecha de envío', 'Estado de revisión', 'Zona', 'Ubicación', 'Concesión', 'Nombre del producto', 'Descripción', 'Precio', 'Precio original', 'Factor', 'Categoría', 'Tipo de producto', 'Código EAN', 'Observaciones KeepCash'];
   const rows = submission.concesiones.flatMap((concesion) => concesion.productos.map((producto) => [
     submission.id,
     submission.evento,
@@ -63,7 +63,6 @@ const exportSubmission = (submission: ReviewSubmission) => {
     concesion.datos.zona,
     concesion.datos.ubicacion,
     concesion.datos.concesion,
-    concesion.datos.tipoPdv,
     producto.nombre,
     producto.descripcion || '',
     producto.precio,
@@ -654,7 +653,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                           <div key={concession.id} className="overflow-hidden rounded-xl border border-slate-200">
                             <div className="bg-slate-50 px-4 py-3">
                               <h4 className="text-sm font-bold text-[#142235]">{concession.datos.concesion || `Concesión ${ci + 1}`}</h4>
-                              <p className="mt-1 text-xs text-slate-500">Zona: {concession.datos.zona} · Ubicación: {concession.datos.ubicacion} · Tipo PDV: {concession.datos.tipoPdv}</p>
+                              <p className="mt-1 text-xs text-slate-500">Zona: {concession.datos.zona} · Ubicación: {concession.datos.ubicacion}</p>
                             </div>
                             <div className="overflow-x-auto">
                               <table className="w-full min-w-[1450px] text-left">
