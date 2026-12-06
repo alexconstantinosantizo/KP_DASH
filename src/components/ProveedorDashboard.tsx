@@ -252,7 +252,7 @@ export function ProveedorDashboard({
 
           {section === 'concesiones' && <MisConcesiones borradorAEditar={borradorAEditar} />}
 
-          {section === 'borradores' && <MisBorradores onEditar={(id) => { setBorradorAEditar(id); setSection('concesiones'); }} />
+          {section === 'borradores' && <MisBorradores onEditar={(id) => { setBorradorAEditar(id); setSection('concesiones'); }} />}
 
           {section === 'envios' && <MisEnvios />}
 
