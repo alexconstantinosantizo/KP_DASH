@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { MisConcesiones } from './MisConcesiones';
+import { MisEnvios } from './MisEnvios';
 import {
   LayoutDashboard,
   CalendarDays,
@@ -245,18 +246,7 @@ export function ProveedorDashboard({
 
           {section === 'concesiones' && <MisConcesiones />}
 
-          {section === 'envios' && (
-            <section className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
-              <h2 className="text-lg font-bold">Mis envíos</h2>
-              <div className="mt-6 rounded-xl bg-[#F3F5F7] p-8 text-center">
-                <FileClock className="mx-auto text-[#16B8A6]" size={32} />
-                <p className="mt-3 font-semibold">Todavía no tienes envíos</p>
-                <p className="mt-1 text-sm text-[#7C8995]">
-                  Aquí podrás consultar borradores y registros enviados a KeepCash.
-                </p>
-              </div>
-            </section>
-          )}
+          {section === 'envios' && <MisEnvios />}
 
           {section === 'cuenta' && (
             <section className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
