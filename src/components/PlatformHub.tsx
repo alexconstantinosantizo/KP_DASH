@@ -8,6 +8,7 @@ import {
 const logo = new URL('../assets/KCCORTO.PNG', import.meta.url).href;
 
 interface PlatformHubProps {
+  onLogout: () => void;
   onSelectPlatform: (
   platform: 'asistencia' | 'nomina' | 'concesiones' | 'proveedor'
 ) => void;
