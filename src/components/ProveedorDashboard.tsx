@@ -27,7 +27,6 @@ type Section =
   | 'inicio'
   | 'eventos'
   | 'concesiones'
-  | 'productos'
   | 'envios'
   | 'cuenta';
 
@@ -35,7 +34,6 @@ const menuItems = [
   { id: 'inicio' as const, label: 'Inicio', icon: LayoutDashboard },
   { id: 'eventos' as const, label: 'Mis eventos', icon: CalendarDays },
   { id: 'concesiones' as const, label: 'Mis concesiones', icon: Store },
-  { id: 'productos' as const, label: 'Productos', icon: Package },
   { id: 'envios' as const, label: 'Mis envíos', icon: FileClock },
   { id: 'cuenta' as const, label: 'Mi cuenta', icon: UserRound },
 ];
@@ -52,7 +50,6 @@ export function ProveedorDashboard({
     inicio: 'Resumen general',
     eventos: 'Mis eventos',
     concesiones: 'Mis concesiones',
-    productos: 'Productos',
     envios: 'Mis envíos',
     cuenta: 'Mi cuenta',
   };
@@ -246,9 +243,7 @@ export function ProveedorDashboard({
             </section>
           )}
 
-          {(section === 'concesiones' || section === 'productos') && (
-            <MisConcesiones />
-          )}
+          {section === 'concesiones' && <MisConcesiones />}
 
           {section === 'envios' && (
             <section className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
