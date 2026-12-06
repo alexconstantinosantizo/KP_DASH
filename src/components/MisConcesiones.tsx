@@ -6,7 +6,10 @@ type Producto = { id: number; nombre: string; descripcion: string; precio: strin
 type Concesion = { id: number; datos: DatosConcesion; productos: Producto[] };
 
 const BORRADOR_KEY = 'keepcash_rk_borrador';
+const BORRADORES_KEY = 'keepcash_rk_borradores';
 const ENVIOS_KEY = 'keepcash_rk_envios';
+
+type Borrador = { id: string; nombre: string; evento: string; concesiones: Concesion[]; actualizado: string };
 
 type RegistroEnvio = {
   id: string;
@@ -23,6 +26,24 @@ const leerBorrador = (): { concesiones: Concesion[]; evento: string } | null => 
     return guardado ? JSON.parse(guardado) : null;
   } catch {
     return null;
+  }
+};
+
+const leerBorradores = (): Borrador[] => {
+  try {
+    const lista = JSON.parse(localStorage.getItem(BORRADORES_KEY) || '[]') as Borrador[];
+    if (lista.length) return lista;
+    const anterior = leerBorrador();
+    if (anterior?.concesiones) return [{
+      id: 'borrador-anterior',
+      nombre: anterior.concesiones[0]?.datos.concesion || 'Borrador recuperado',
+      evento: anterior.evento || 'cruz-azul-leon',
+      concesiones: anterior.concesiones,
+      actualizado: (anterior as { actualizado?: string }).actualizado || new Date().toISOString(),
+    }];
+    return [];
+  } catch {
+    return [];
   }
 };
 
@@ -80,6 +101,8 @@ export function MisConcesiones() {
   const [concesiones, setConcesiones] = useState<Concesion[]>(() => borradorInicial?.concesiones ? normalizarConcesiones(borradorInicial.concesiones) : [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
   const [busqueda, setBusqueda] = useState('');
   const [evento, setEvento] = useState(() => leerBorrador()?.evento ?? 'cruz-azul-leon');
+  const [borradores, setBorradores] = useState<Borrador[]>(() => leerBorradores());
+  const [borradorActivoId, setBorradorActivoId] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState('');
 
   const generarDescripcion = (nombreProducto: string, nombreConcesion: string) =>
@@ -142,11 +165,42 @@ export function MisConcesiones() {
 
   const guardarBorrador = () => {
     try {
-      localStorage.setItem(BORRADOR_KEY, JSON.stringify({ evento, concesiones, actualizado: new Date().toISOString() }));
-      setMensaje('Borrador guardado en este navegador. Puedes volver y continuar la captura.');
+      const fecha = new Date().toISOString();
+      const existente = borradores.find((borrador) => borrador.id === borradorActivoId);
+      const registro: Borrador = {
+        id: borradorActivoId || `BOR-${Date.now()}`,
+        nombre: concesiones.find((item) => item.datos.concesion.trim())?.datos.concesion.trim() || existente?.nombre || `Borrador ${borradores.length + 1}`,
+        evento,
+        concesiones: normalizarConcesiones(concesiones),
+        actualizado: fecha,
+      };
+      const actualizados = existente
+        ? borradores.map((borrador) => borrador.id === registro.id ? registro : borrador)
+        : [registro, ...borradores];
+      localStorage.setItem(BORRADORES_KEY, JSON.stringify(actualizados));
+      localStorage.setItem(BORRADOR_KEY, JSON.stringify({ evento, concesiones: registro.concesiones, actualizado: fecha }));
+      setBorradores(actualizados);
+      setBorradorActivoId(registro.id);
+      setMensaje(existente ? 'Cambios guardados en el borrador.' : 'Borrador guardado. Puedes abrirlo y modificarlo más adelante.');
     } catch {
       setMensaje('No se pudo guardar el borrador. Revisa el almacenamiento disponible en tu navegador.');
     }
+  };
+
+  const abrirBorrador = (borrador: Borrador) => {
+    setConcesiones(normalizarConcesiones(borrador.concesiones));
+    setEvento(borrador.evento);
+    setBorradorActivoId(borrador.id);
+    setBusqueda('');
+    setMensaje(`Borrador "${borrador.nombre}" cargado. Puedes modificarlo y guardar los cambios.`);
+  };
+
+  const eliminarBorrador = (id: string) => {
+    const actualizados = borradores.filter((borrador) => borrador.id !== id);
+    setBorradores(actualizados);
+    localStorage.setItem(BORRADORES_KEY, JSON.stringify(actualizados));
+    if (borradorActivoId === id) setBorradorActivoId(null);
+    setMensaje('Borrador eliminado.');
   };
 
   const enviarRevision = () => {
@@ -197,6 +251,12 @@ export function MisConcesiones() {
       const envios = leerEnvios();
       localStorage.setItem(ENVIOS_KEY, JSON.stringify([registro, ...envios]));
       localStorage.removeItem(BORRADOR_KEY);
+      if (borradorActivoId) {
+        const borradoresRestantes = borradores.filter((borrador) => borrador.id !== borradorActivoId);
+        localStorage.setItem(BORRADORES_KEY, JSON.stringify(borradoresRestantes));
+        setBorradores(borradoresRestantes);
+        setBorradorActivoId(null);
+      }
       setMensaje('Envío registrado como Pendiente de revisión. KeepCash podrá revisarlo desde el módulo administrativo.');
     } catch {
       setMensaje('No se pudo registrar el envío en este navegador. Intenta guardar un borrador o revisa el almacenamiento disponible');
@@ -216,6 +276,34 @@ export function MisConcesiones() {
           <button type="button" onClick={enviarRevision} className="inline-flex items-center gap-2 rounded-xl bg-[#087F75] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#066A62]"><Send size={16} /> Enviar a revisión</button>
         </div>
       </div>
+
+      <section className="rounded-2xl border border-[#DCE3E8] bg-white p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-bold text-[#173B55]">Mis borradores</h2>
+            <p className="mt-1 text-xs text-[#64748B]">Guarda tu captura y vuelve a abrirla para continuar o editarla después.</p>
+          </div>
+          <span className="rounded-full bg-[#E8F8F5] px-3 py-1 text-xs font-bold text-[#087F75]">{borradores.length} guardado(s)</span>
+        </div>
+        {borradores.length === 0 ? (
+          <p className="rounded-xl bg-[#F8FBFB] px-4 py-3 text-sm text-[#64748B]">Aún no tienes borradores guardados. Usa “Guardar borrador” para guardar la captura actual.</p>
+        ) : (
+          <div className="space-y-2">
+            {borradores.slice().sort((a, b) => b.actualizado.localeCompare(a.actualizado)).map((borrador) => (
+              <div key={borrador.id} className="flex flex-col justify-between gap-3 rounded-xl border border-[#E1E8EC] bg-[#FAFCFC] p-3 sm:flex-row sm:items-center">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold text-[#173B55]">{borrador.nombre}</div>
+                  <div className="mt-1 text-xs text-[#64748B]">{borrador.concesiones.length} concesión(es) · {borrador.concesiones.reduce((total, item) => total + item.productos.length, 0)} producto(s) · {new Date(borrador.actualizado).toLocaleString()}</div>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <button type="button" onClick={() => abrirBorrador(borrador)} className="rounded-lg bg-[#087F75] px-3 py-2 text-xs font-bold text-white hover:bg-[#066A62]">{borradorActivoId === borrador.id ? 'Continuar editando' : 'Abrir / editar'}</button>
+                  <button type="button" onClick={() => eliminarBorrador(borrador.id)} title="Eliminar borrador" className="rounded-lg border border-[#E1E8EC] px-3 py-2 text-xs font-semibold text-[#64748B] hover:bg-red-50 hover:text-red-600">Eliminar</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <div className="rounded-2xl border border-[#DCE7E8] bg-gradient-to-r from-[#E8F8F5] via-white to-[#F3F5F7] p-5">
         <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
