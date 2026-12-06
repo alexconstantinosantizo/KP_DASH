@@ -619,7 +619,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                             <div className="overflow-x-auto">
                               <table className="w-full min-w-[1450px] text-left">
                                 <thead><tr className="border-b border-slate-100">
-                                  {['Producto','Precio','RK %','KeepCash %','Concesión %','Factor','Imagen / URL'].map((heading) => <th key={heading} className="px-3 py-3 text-[10px] font-bold uppercase tracking-wide text-slate-400">{heading}</th>)}
+                                  {['Nombre','Descripción','Precio','Precio original','Factor','Categoría','Tipo de producto','Estado','Código EAN'].map((heading) => <th key={heading} className="px-3 py-3 text-[10px] font-bold uppercase tracking-wide text-slate-400">{heading}</th>)}
                                 </tr></thead>
                                 <tbody>{concession.productos.map((product) => <tr key={product.id} className="border-b border-slate-100 last:border-0">
                                   <td className="px-3 py-3 text-xs font-semibold">{product.nombre}</td>
