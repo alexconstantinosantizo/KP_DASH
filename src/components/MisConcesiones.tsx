@@ -48,9 +48,10 @@ const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: s
 ];
 
 export function MisConcesiones() {
-  const [concesiones, setConcesiones] = useState<Concesion[]>(() => leerBorrador()?.concesiones ?? [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
-  const [siguienteConcesionId, setSiguienteConcesionId] = useState(() => Math.max(0, ...concesiones.map((item) => item.id)) + 1);
-  const [siguienteProductoId, setSiguienteProductoId] = useState(() => Math.max(0, ...concesiones.flatMap((item) => item.productos.map((producto) => producto.id))) + 1);
+  const borradorInicial = leerBorrador();
+  const [concesiones, setConcesiones] = useState<Concesion[]>(() => borradorInicial?.concesiones ?? [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
+  const [siguienteConcesionId, setSiguienteConcesionId] = useState(() => Math.max(0, ...(borradorInicial?.concesiones ?? []).map((item) => item.id)) + 1);
+  const [siguienteProductoId, setSiguienteProductoId] = useState(() => Math.max(0, ...(borradorInicial?.concesiones ?? []).flatMap((item) => item.productos.map((producto) => producto.id))) + 1);
   const [busqueda, setBusqueda] = useState('');
   const [evento, setEvento] = useState(() => leerBorrador()?.evento ?? 'cruz-azul-leon');
   const [mensaje, setMensaje] = useState('');
