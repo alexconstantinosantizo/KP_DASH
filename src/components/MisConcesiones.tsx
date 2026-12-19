@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import * as XLSX from 'xlsx';
 import { Plus, Search, Save, Send, Trash2, FileSpreadsheet, ChevronDown, ChevronUp, Store, Package } from 'lucide-react';
 
 type DatosConcesion = { zona: string; ubicacion: string; concesion: string; tipoPdv: string };
@@ -184,6 +185,84 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
     setMensaje('');
   };
 
+
+  const descargarPlantillaExcel = () => {
+    const encabezados = ['Zona', 'Ubicación', 'Concesión', 'Nombre', 'Descripción', 'Precio ($)', 'Precio original ($)', 'Factor', 'Categoría', 'Tipo de producto', 'Código EAN (opcional)'];
+    const ejemplo = ['Norte', 'Nivel 1, pasillo A', 'Concesión ejemplo', 'Agua natural 600 ml', 'Agua natural 600 ml - Concesión ejemplo', 35, 35, 1, 'BEBIDAS', 'BEBIDAS', '7500000000000'];
+    const ws = XLSX.utils.aoa_to_sheet([encabezados, ejemplo]);
+    ws['!cols'] = [14, 24, 24, 26, 38, 15, 20, 12, 20, 22, 22].map((wch) => ({ wch }));
+    ws['!autofilter'] = { ref: 'A1:K2' };
+    const instrucciones = XLSX.utils.aoa_to_sheet([
+      ['INSTRUCCIONES PARA RK'],
+      ['Una fila representa un producto. Repite Zona, Ubicación y Concesión en todas las filas que pertenezcan a la misma concesión.'],
+      ['Obligatorios: Zona, Ubicación, Concesión, Nombre, Precio, Factor, Categoría y Tipo de producto.'],
+      ['Descripción es opcional; si se deja vacía, el portal la genera con Nombre + Concesión.'],
+      ['Precio original es opcional; si se deja vacío, se usará el Precio. Código EAN es opcional.'],
+      ['Categoría permitida: CERVEZA, BEBIDAS, ALIMENTOS, SNACKS, VASOS, DRINKS, DULCES, ICEE, SOUVENIR, DESTILADO, EXTRA, VENTA OFFLINE, VISA DESCUENTO, BOTELLA, PAQUETES, REGALOS, PROMOCION.'],
+      ['Tipo de producto permitido: ALIMENTOS, BEBIDAS o DEFAULT.'],
+      ['No agregues ni cambies los nombres de las columnas. Elimina la fila de ejemplo antes de capturar tus datos.'],
+      ['Guarda el archivo como .xlsx y luego impórtalo desde Mis concesiones.']
+    ]);
+    instrucciones['!cols'] = [{ wch: 115 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Concesiones y productos');
+    XLSX.utils.book_append_sheet(wb, instrucciones, 'Instrucciones');
+    XLSX.writeFile(wb, 'Plantilla_KeepCash_RK.xlsx');
+  };
+
+  const importarPlantillaExcel = async (archivo: File) => {
+    try {
+      const buffer = await archivo.arrayBuffer();
+      const wb = XLSX.read(buffer, { type: 'array' });
+      const ws = wb.Sheets['Concesiones y productos'] || wb.Sheets[wb.SheetNames[0]];
+      if (!ws) throw new Error('No se encontró una hoja con datos.');
+      const filas = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' });
+      const requeridas = ['Zona', 'Ubicación', 'Concesión', 'Nombre', 'Precio', 'Factor', 'Categoría', 'Tipo de producto'];
+      if (!filas.length) throw new Error('El archivo no contiene filas de productos.');
+      const faltantes = requeridas.filter((campo) => !Object.prototype.hasOwnProperty.call(filas[0], campo));
+      if (faltantes.length) throw new Error('Faltan columnas: ' + faltantes.join(', '));
+      const grupos = new Map<string, Concesion>();
+      let idProducto = 1;
+      filas.forEach((fila, indice) => {
+        const texto = (campo: string) => String(fila[campo] ?? '').trim();
+        const obligatorios = ['Zona', 'Ubicación', 'Concesión', 'Nombre', 'Precio', 'Factor', 'Categoría', 'Tipo de producto'];
+        const vacios = obligatorios.filter((campo) => !texto(campo));
+        if (vacios.length) throw new Error('Fila ' + (indice + 2) + ': completa ' + vacios.join(', ') + '.');
+        const precio = Number(fila['Precio']);
+        const factor = Number(fila['Factor']);
+        if (!Number.isFinite(precio) || precio < 0) throw new Error('Fila ' + (indice + 2) + ': el Precio debe ser un número válido mayor o igual a cero.');
+        if (!Number.isFinite(factor) || factor <= 0) throw new Error('Fila ' + (indice + 2) + ': el Factor debe ser mayor a cero.');
+        const categoria = limpiarCategoria(texto('Categoría')).toUpperCase();
+        if (!categorias.includes(categoria)) throw new Error('Fila ' + (indice + 2) + ': categoría no válida (' + categoria + ').');
+        const tipo = texto('Tipo de producto').toUpperCase();
+        if (!tiposProducto.includes(tipo)) throw new Error('Fila ' + (indice + 2) + ': Tipo de producto debe ser ALIMENTOS, BEBIDAS o DEFAULT.');
+        const zona = texto('Zona'), ubicacion = texto('Ubicación'), nombreConcesion = texto('Concesión');
+        const clave = [zona, ubicacion, nombreConcesion].map((v) => v.toLocaleLowerCase('es-MX')).join('|');
+        let grupo = grupos.get(clave);
+        if (!grupo) {
+          grupo = { id: grupos.size + 1, datos: { zona, ubicacion, concesion: nombreConcesion, tipoPdv: '' }, productos: [] };
+          grupos.set(clave, grupo);
+        }
+        const precioOriginalRaw = fila['Precio original ($)'];
+        const precioOriginal = String(precioOriginalRaw ?? '').trim() ? String(precioOriginalRaw).trim() : String(precio);
+        grupo.productos.push({
+          id: idProducto++, nombre: texto('Nombre'),
+          descripcion: texto('Descripción') || generarDescripcion(texto('Nombre'), nombreConcesion),
+          precio: String(precio), precioOriginal, factor: String(factor), categoria, tipoProducto: tipo,
+          estado: 'Activo', codigoEan: texto('Código EAN (opcional)')
+        });
+      });
+      if (!grupos.size) throw new Error('No se encontraron concesiones válidas.');
+      const resultado = Array.from(grupos.values());
+      setConcesiones(normalizarConcesiones(resultado));
+      setConcesionesExpandidas([]);
+      setProductosExpandidos([]);
+      setMensaje('Importación completada: ' + resultado.length + ' concesión(es) y ' + resultado.reduce((total, item) => total + item.productos.length, 0) + ' producto(s). Revisa los datos antes de guardar o enviar.');
+    } catch (error) {
+      setMensaje(error instanceof Error ? 'No se pudo importar el Excel: ' + error.message : 'No se pudo leer el archivo Excel.');
+    }
+  };
+
   const eliminarConcesion = (id: number) => setConcesiones((actuales) => actuales.filter((item) => item.id !== id));
 
   const agregarProducto = (concesionId: number) => {
@@ -316,7 +395,11 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
           <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
           <input type="text" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar concesión o producto..." className="w-full rounded-xl border border-[#DCE3E8] bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#16B8A6]" />
         </div>
-        <button type="button" onClick={agregarConcesion} className="kc-add-concession inline-flex items-center justify-center gap-2 rounded-xl border border-[#16B8A6] bg-[#E8F8F5] px-4 py-3 text-sm font-bold text-[#087F75] transition hover:bg-[#DDF7EF]"><Plus size={17} /> Agregar concesión</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={descargarPlantillaExcel} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D7E0E7] bg-white px-4 py-3 text-sm font-bold text-[#173B55] transition hover:bg-[#F3F5F7]"><FileSpreadsheet size={17} /> Descargar plantilla Excel</button>
+          <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#16B8A6] bg-[#E8F8F5] px-4 py-3 text-sm font-bold text-[#087F75] transition hover:bg-[#DDF7EF]"><FileSpreadsheet size={17} /> Importar Excel<input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { const archivo = e.target.files?.[0]; if (archivo) void importarPlantillaExcel(archivo); e.currentTarget.value = ''; }} /></label>
+          <button type="button" onClick={agregarConcesion} className="kc-add-concession inline-flex items-center justify-center gap-2 rounded-xl border border-[#16B8A6] bg-[#E8F8F5] px-4 py-3 text-sm font-bold text-[#087F75] transition hover:bg-[#DDF7EF]"><Plus size={17} /> Agregar concesión</button>
+        </div>
       </div>
 
       <div className="space-y-5">
