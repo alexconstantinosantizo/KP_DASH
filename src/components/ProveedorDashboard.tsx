@@ -159,7 +159,7 @@ export function ProveedorDashboard({
                 </p>
                 <button
                   onClick={() => setSection('eventos')}
-                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#C8F169] px-5 py-3 text-sm font-bold text-[#101C2C] transition hover:bg-white"
+                  className="kc-primary-action mt-6 inline-flex items-center gap-2 rounded-xl bg-[#C8F169] px-5 py-3 text-sm font-bold text-[#101C2C] transition hover:bg-white"
                 >
                   Ver mis eventos
                   <ChevronRight size={17} />
