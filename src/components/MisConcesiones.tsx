@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
 import ExcelJS from 'exceljs';
+import { apiRequest } from '../lib/api';
 import { Plus, Search, Save, Send, Trash2, FileSpreadsheet, ChevronDown, ChevronUp, Store, Package } from 'lucide-react';
 
 type DatosConcesion = { zona: string; ubicacion: string; concesion: string; tipoPdv: string };
@@ -335,62 +336,32 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
     }
   };
 
-  const enviarRevision = () => {
+  const enviarRevision = async () => {
     const errores: string[] = [];
-    concesiones.forEach((item, index) => {
-      const nombre = item.datos.concesion.trim() || `Concesión ${index + 1}`;
-      if (!item.datos.zona.trim()) errores.push(`${nombre}: falta la zona`);
-      if (!item.datos.ubicacion.trim()) errores.push(`${nombre}: falta la ubicación`);
-      if (!item.datos.concesion.trim()) errores.push(`Concesión ${index + 1}: falta el nombre`);
-            if (item.productos.length === 0) errores.push(`${nombre}: agrega al menos un producto`);
-      item.productos.forEach((producto, productoIndex) => {
-        const fila = `${nombre}, producto ${productoIndex + 1}`;
-        if (!producto.nombre.trim()) errores.push(`${fila}: falta el nombre`);
-        if (!producto.descripcion.trim()) errores.push(`${fila}: falta la descripción`);
-        if (producto.precio.trim() === '' || !Number.isFinite(Number(producto.precio)) || Number(producto.precio) < 0) errores.push(`${fila}: captura un precio válido`);
-        if (producto.precioOriginal.trim() === '' || !Number.isFinite(Number(producto.precioOriginal)) || Number(producto.precioOriginal) < 0) errores.push(`${fila}: captura un precio original válido`);
-        if (producto.factor.trim() === '' || !Number.isFinite(Number(producto.factor)) || Number(producto.factor) <= 0) errores.push(`${fila}: el factor debe ser mayor a cero`);
-        if (!producto.categoria) errores.push(`${fila}: selecciona una categoría`);
-        if (!producto.tipoProducto) errores.push(`${fila}: selecciona el tipo de producto`);
+    concesiones.forEach((item,index)=>{ const nombre=item.datos.concesion.trim()||`Concesión ${index+1}`;
+      if(!item.datos.zona.trim()) errores.push(`${nombre}: falta la zona`);
+      if(!item.datos.ubicacion.trim()) errores.push(`${nombre}: falta la ubicación`);
+      if(!item.datos.concesion.trim()) errores.push(`Concesión ${index+1}: falta el nombre`);
+      if(!item.productos.length) errores.push(`${nombre}: agrega al menos un producto`);
+      item.productos.forEach((p,n)=>{const fila=`${nombre}, producto ${n+1}`;
+        if(!p.nombre.trim()) errores.push(`${fila}: falta el nombre`);
+        if(!p.descripcion.trim()) errores.push(`${fila}: falta la descripción`);
+        if(p.precio.trim()===''||!Number.isFinite(Number(p.precio))||Number(p.precio)<0) errores.push(`${fila}: captura un precio válido`);
+        if(p.precioOriginal.trim()===''||!Number.isFinite(Number(p.precioOriginal))||Number(p.precioOriginal)<0) errores.push(`${fila}: captura un precio original válido`);
+        if(p.factor.trim()===''||!Number.isFinite(Number(p.factor))||Number(p.factor)<=0) errores.push(`${fila}: el factor debe ser mayor a cero`);
+        if(!p.categoria) errores.push(`${fila}: selecciona una categoría`);
+        if(!p.tipoProducto) errores.push(`${fila}: selecciona el tipo de producto`);
       });
     });
-    if (concesiones.length === 0) errores.push('Agrega al menos una concesión');
-
-    if (errores.length) {
-      setMensaje(`No se puede enviar todavía: ${errores.slice(0, 4).join('; ')}${errores.length > 4 ? ` y ${errores.length - 4} más` : ''}.`);
-      return;
-    }
-
-    try {
-      const registro: RegistroEnvio = {
-        id: `RK-${Date.now()}`,
-        evento: 'Cruz Azul vs León',
-        estadio: 'Estadio Banorte',
-        concesiones: concesiones.map((item) => ({
-          ...item,
-          productos: item.productos.map((producto) => ({
-            ...producto,
-            nombre: producto.nombre.trim() && item.datos.concesion.trim()
-              ? `${producto.nombre.trim()} (${item.datos.concesion.trim()})`
-              : producto.nombre,
-          })),
-        })),
-        estado: 'Pendiente de revisión',
-        fecha: new Date().toISOString(),
-      };
-      const envios = leerEnvios();
-      localStorage.setItem(ENVIOS_KEY, JSON.stringify([registro, ...envios]));
+    if(!concesiones.length) errores.push('Agrega al menos una concesión');
+    if(errores.length){setMensaje(`No se puede enviar todavía: ${errores.slice(0,4).join('; ')}${errores.length>4?` y ${errores.length-4} más`:''}.`);return;}
+    try{
+      const payload={evento,concesiones:concesiones.map(item=>({...item,productos:item.productos.map(p=>({...p,nombre:p.nombre.trim()&&item.datos.concesion.trim()?`${p.nombre.trim()} (${item.datos.concesion.trim()})`:p.nombre}))}))};
+      await apiRequest('/api/submissions',{method:'POST',body:JSON.stringify(payload)});
       localStorage.removeItem(BORRADOR_KEY);
-      if (borradorActivoId) {
-        const borradoresRestantes = borradores.filter((borrador) => borrador.id !== borradorActivoId);
-        localStorage.setItem(BORRADORES_KEY, JSON.stringify(borradoresRestantes));
-        setBorradores(borradoresRestantes);
-        setBorradorActivoId(null);
-      }
-      setMensaje('Envío registrado como Pendiente de revisión. KeepCash podrá revisarlo desde el módulo administrativo.');
-    } catch {
-      setMensaje('No se pudo registrar el envío en este navegador. Intenta guardar un borrador o revisa el almacenamiento disponible');
-    }
+      if(borradorActivoId){const restantes=borradores.filter(b=>b.id!==borradorActivoId);localStorage.setItem(BORRADORES_KEY,JSON.stringify(restantes));setBorradores(restantes);setBorradorActivoId(null);}
+      setMensaje('Envío guardado en MySQL como Pendiente de revisión. KeepCash ya puede revisarlo desde el módulo administrativo.');
+    }catch(error){setMensaje(error instanceof Error?'No se pudo enviar a KeepCash: '+error.message:'No se pudo conectar con el servidor. Verifica que la API esté activa.');}
   };
 
   return (
