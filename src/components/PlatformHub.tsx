@@ -25,7 +25,8 @@ const platforms = [
     icon: Users,
     accent: '#16B8A6',
     tint: '#E8F8F5',
-    status: 'OPERATIVO',
+    status: 'PRÓXIMAMENTE',
+    disabled: true,
   },
   {
     id: 'nomina' as const,
@@ -37,7 +38,8 @@ const platforms = [
     icon: Wallet,
     accent: '#4267D5',
     tint: '#EEF2FF',
-    status: 'PERIODO ACTIVO',
+    status: 'PRÓXIMAMENTE',
+    disabled: true,
   },
 
   {
@@ -50,7 +52,8 @@ const platforms = [
     icon: Store,
     accent: '#16B8A6',
     tint: '#E8F8F5',
-    status: 'NUEVO MÓDULO',
+    status: 'DISPONIBLE',
+    disabled: false,
   },
 
 
@@ -64,7 +67,8 @@ const platforms = [
     icon: Store,
     accent: '#087F75',
     tint: '#DDF7EF',
-    status: 'PORTAL DE PROVEEDOR',
+    status: 'DISPONIBLE',
+    disabled: false,
   },
 ];
 
@@ -143,10 +147,10 @@ export const PlatformHub: React.FC<PlatformHubProps> = ({ onSelectPlatform, onLo
             {platforms.map((platform, index) => {
               const Icon = platform.icon;
               return (
-                <motion.button key={platform.id} type="button" onClick={() => onSelectPlatform(platform.id)}
+                <motion.button key={platform.id} type="button" onClick={() => { if (!platform.disabled) onSelectPlatform(platform.id); }} disabled={platform.disabled}
                   initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4, delay: .08 * index }}
                   whileHover={{ y: -4 }} whileTap={{ scale: .99 }}
-                  className={`kc-focus group relative flex min-h-[310px] flex-col overflow-hidden rounded-[22px] border p-6 text-left shadow-[0_12px_34px_rgba(16,28,44,.07)] transition-all hover:-translate-y-1 hover:shadow-[0_20px_46px_rgba(16,28,44,.12)] sm:p-8 ${platform.id === "asistencia" ? "border-[#BDE9DF] bg-[linear-gradient(145deg,#FFFFFF_0%,#EFFBF7_58%,#DFF5EC_100%)]" : "border-[#C9D5F5] bg-[linear-gradient(145deg,#FFFFFF_0%,#F2F4FF_58%,#E5EAFE_100%)]"}`}>
+                  className={`kc-focus group relative flex min-h-[310px] flex-col overflow-hidden rounded-[22px] border p-6 text-left shadow-[0_12px_34px_rgba(16,28,44,.07)] transition-all hover:-translate-y-1 hover:shadow-[0_20px_46px_rgba(16,28,44,.12)] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0 sm:p-8 ${platform.id === "asistencia" ? "border-[#BDE9DF] bg-[linear-gradient(145deg,#FFFFFF_0%,#EFFBF7_58%,#DFF5EC_100%)]" : "border-[#C9D5F5] bg-[linear-gradient(145deg,#FFFFFF_0%,#F2F4FF_58%,#E5EAFE_100%)]"}`}>
                   <div className="absolute -right-10 -top-12 h-52 w-52 rounded-full opacity-[.10] blur-2xl transition-opacity group-hover:opacity-[.20]" style={{ background: platform.accent }} /><div className="absolute bottom-0 left-0 h-1 w-full opacity-80" style={{ background: `linear-gradient(90deg, ${platform.accent}, transparent 78%)` }} />
                   <div className="relative flex w-full items-start justify-between">
                     <span className="grid h-12 w-12 place-items-center rounded-2xl" style={{ background: platform.tint, color: platform.accent }}><Icon size={23} /></span>
@@ -159,7 +163,7 @@ export const PlatformHub: React.FC<PlatformHubProps> = ({ onSelectPlatform, onLo
                   </div>
                   <div className="relative mt-auto flex w-full items-end justify-between border-t border-slate-100 pt-6">
                     <div><p className="text-[26px] font-semibold tracking-[-.05em] text-[#101C2C]">{platform.metric}</p><p className="mt-0.5 text-[11px] text-slate-400">{platform.metricLabel}</p></div>
-                    <span className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition group-hover:gap-3" style={{ background: '#101C2C' }}>Abrir plataforma <ArrowUpRight size={15} /></span>
+                    <span className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition group-hover:gap-3" style={{ background: '#101C2C' }}>{platform.disabled ? 'Próximamente 🔒' : 'Abrir plataforma'} {!platform.disabled && <ArrowUpRight size={15} />}</span>
                   </div>
                 </motion.button>
               );
