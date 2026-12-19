@@ -8,6 +8,22 @@ type Concesion = { id: number; datos: DatosConcesion; productos: Producto[] };
 const BORRADOR_KEY = 'keepcash_rk_borrador';
 const BORRADORES_KEY = 'keepcash_rk_borradores';
 const ENVIOS_KEY = 'keepcash_rk_envios';
+const EVENTS_KEY = 'keepcash_admin_eventos';
+const ASSIGNMENTS_KEY = 'keepcash_admin_asignaciones';
+type EventoAsignado = { id: number; name: string; venue: string; date: string; status: string };
+const leerEventosAsignados = (): EventoAsignado[] => {
+  try {
+    const eventos = JSON.parse(localStorage.getItem(EVENTS_KEY) || 'null') as EventoAsignado[] | null;
+    const asignaciones = JSON.parse(localStorage.getItem(ASSIGNMENTS_KEY) || 'null') as { event: string; provider: string; status: string }[] | null;
+    if (!eventos?.length) return [{ id: 1, name: 'Cruz Azul vs León', venue: 'Estadio Banorte', date: '2026-12-05', status: 'En preparación' }];
+    if (!asignaciones?.length) return eventos;
+    const permitidos = new Set(asignaciones.filter((item) => item.provider.toLowerCase() === 'rk' && item.status === 'Asignado').map((item) => item.event));
+    const asignados = eventos.filter((item) => permitidos.has(item.name));
+    return asignados.length ? asignados : eventos;
+  } catch {
+    return [{ id: 1, name: 'Cruz Azul vs León', venue: 'Estadio Banorte', date: '2026-12-05', status: 'En preparación' }];
+  }
+};
 
 type Borrador = { id: string; nombre: string; evento: string; concesiones: Concesion[]; actualizado: string };
 
@@ -98,7 +114,8 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
   const borradorInicial = leerBorrador();
   const [concesiones, setConcesiones] = useState<Concesion[]>(() => borradorInicial?.concesiones ? normalizarConcesiones(borradorInicial.concesiones) : [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
   const [busqueda, setBusqueda] = useState('');
-  const [evento, setEvento] = useState(() => leerBorrador()?.evento ?? 'cruz-azul-leon');
+  const [eventosAsignados] = useState<EventoAsignado[]>(leerEventosAsignados);
+  const [evento, setEvento] = useState(() => leerBorrador()?.evento ?? leerEventosAsignados()[0]?.name ?? 'Cruz Azul vs León');
   const [borradores, setBorradores] = useState<Borrador[]>(() => leerBorradores());
   const [borradorActivoId, setBorradorActivoId] = useState<string | null>(null);
   const [nombreBorrador, setNombreBorrador] = useState('');
@@ -278,12 +295,12 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
             <label htmlFor="evento-rk" className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#64748B]">Evento asignado</label>
             <div className="relative">
               <select id="evento-rk" value={evento} onChange={(e) => setEvento(e.target.value)} className="w-full appearance-none rounded-xl border border-[#D7E0E7] bg-white px-4 py-3 pr-10 text-sm font-semibold text-[#173B55] outline-none focus:border-[#16B8A6]">
-                <option value="cruz-azul-leon">Cruz Azul vs León</option>
+                {eventosAsignados.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
               </select>
               <ChevronDown size={17} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
             </div>
           </div>
-          <div className="text-sm text-[#64748B] md:text-right"><div className="font-semibold text-[#173B55]">Estadio Banorte</div><div>Evento de demostración</div></div>
+          <div className="text-sm text-[#64748B] md:text-right"><div className="font-semibold text-[#173B55]">{eventosAsignados.find((item) => item.name === evento)?.venue || "Estadio Banorte"}</div><div>{eventosAsignados.find((item) => item.name === evento)?.date || "Evento asignado"}</div></div>
         </div>
       </div>
 
