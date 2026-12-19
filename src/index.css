@@ -19,6 +19,24 @@ body {
 }
 [data-theme="dark"] body { background: #0B1220; }
 [data-theme="dark"] [class~="bg-white"],
+[data-theme="dark"] [class*="bg-white/"],
+[data-theme="dark"] [class*="bg-slate-"],
+[data-theme="dark"] header[class*="bg-white"] { 
+  background-color: #111D2E !important;
+}
+[data-theme="dark"] header[class*="bg-white"] {
+  border-color: #26364A !important;
+}
+[data-theme="dark"] header[class*="bg-white"] p[class*="text-[#142235]"],
+[data-theme="dark"] header[class*="bg-white"] p[class*="text-slate-400"] {
+  color: #D7E2EF !important;
+}
+[data-theme="dark"] header[class*="bg-white"] button {
+  background-color: #1B2A3E !important;
+  border-color: #34465D !important;
+  color: #D7E2EF !important;
+}
+[data-theme="dark"] [class~="bg-white"],
 [data-theme="dark"] [class*="bg-[#F4F6F9]"],
 [data-theme="dark"] [class*="bg-[#FFFFFF]"],
 [data-theme="dark"] [class*="bg-[#FCFDFD]"],
