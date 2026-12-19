@@ -105,3 +105,28 @@ body {
   background-color: #20988B !important;
   color: #FFFFFF !important;
 }
+
+[data-theme="dark"] .kc-rk-event-panel {
+  background: linear-gradient(115deg, #142B36 0%, #172235 55%, #19283A 100%) !important;
+  border-color: #334B5B !important;
+}
+[data-theme="dark"] .kc-rk-event-panel label {
+  color: #9FB2C7 !important;
+}
+[data-theme="dark"] .kc-rk-event-panel .text-lg,
+[data-theme="dark"] .kc-rk-event-panel .font-semibold {
+  color: #E6F0F7 !important;
+}
+[data-theme="dark"] .kc-rk-event-panel select {
+  background-color: #101A2A !important;
+  border-color: #3A4A60 !important;
+  color: #E5EDF7 !important;
+}
+[data-theme="dark"] .kc-add-concession {
+  background-color: #167D73 !important;
+  border-color: #2AA99B !important;
+  color: #FFFFFF !important;
+}
+[data-theme="dark"] .kc-add-concession:hover {
+  background-color: #20988B !important;
+}
