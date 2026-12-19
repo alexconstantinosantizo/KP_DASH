@@ -116,6 +116,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
   const [concesiones, setConcesiones] = useState<Concesion[]>(() => borradorInicial?.concesiones ? normalizarConcesiones(borradorInicial.concesiones) : [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
   const [busqueda, setBusqueda] = useState('');
   const [concesionesExpandidas, setConcesionesExpandidas] = useState<number[]>([]);
+  const [productosExpandidos, setProductosExpandidos] = useState<string[]>([]);
   const [eventosAsignados] = useState<EventoAsignado[]>(leerEventosAsignados);
   const [evento, setEvento] = useState(() => {
     const guardado = leerBorrador()?.evento;
@@ -359,11 +360,15 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
             <div className="grid gap-4 p-5 pt-0 sm:grid-cols-2 2xl:grid-cols-3">
               {item.productos.map((producto, productoIndex) => (
                 <article key={producto.id} className="rounded-xl border border-[#DCE3E8] bg-[#FCFDFD] p-4">
-                  <div className="mb-4 flex items-center justify-between">
-                    <div><p className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">Producto {productoIndex + 1}</p><h4 className="mt-1 font-bold text-[#173B55]">{producto.nombre || 'Nuevo producto'}</h4></div>
+                  <div className="flex items-center justify-between gap-3">
+                    <button type="button" onClick={() => setProductosExpandidos((actuales) => actuales.includes(String(producto.id)) ? actuales.filter((id) => id !== String(producto.id)) : [...actuales, String(producto.id)])} aria-expanded={productosExpandidos.includes(String(producto.id))} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#E8F8F5] text-[#087F75]"><Package size={17} /></span>
+                      <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">Producto {productoIndex + 1}</span><span className="mt-1 block truncate font-bold text-[#173B55]">{producto.nombre || 'Nuevo producto'}</span></span>
+                      {productosExpandidos.includes(String(producto.id)) ? <ChevronUp size={17} className="ml-auto shrink-0 text-[#087F75]" /> : <ChevronDown size={17} className="ml-auto shrink-0 text-[#087F75]" />}
+                    </button>
                     <button type="button" onClick={() => eliminarProducto(item.id, producto.id)} title="Eliminar producto" className="rounded-lg p-2 text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600"><Trash2 size={16} /></button>
                   </div>
-                  <div className="grid gap-3">
+                  {productosExpandidos.includes(String(producto.id)) && <div className="mt-4 grid gap-3">
                     {camposProducto.map((campo) => (
                       <label key={campo.key} className="block min-w-0">
                         <span className="mb-1.5 block text-[11px] font-bold text-[#64748B]">{campo.key === 'factor' ? 'Factor (unidades por producto)' : campo.label}</span>
@@ -384,7 +389,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
                         )}
                       </label>
                     ))}
-                  </div>
+                  </div>}
                 </article>
               ))}
             </div>
