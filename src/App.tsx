@@ -27,7 +27,10 @@ export function App() {
     return (
       <>
         <PlatformHub
-          onSelectPlatform={(platform) => setView(platform)}
+          onSelectPlatform={(platform) => {
+            if (platform === 'asistencia' || platform === 'nomina') return;
+            setView(platform);
+          }}
           onLogout={() => setView('login')}
         />
 
