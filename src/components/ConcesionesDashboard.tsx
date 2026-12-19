@@ -188,7 +188,8 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
     }
     const updated = readSubmissions().map((item) => item.id === id ? { ...item, estado, observaciones: comentario, fechaRevision: new Date().toISOString() } : item);
     localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify(updated));
-    setSubmissions(updated);\n    window.dispatchEvent(new Event('keepcash:submissions-updated'));
+    setSubmissions(updated);
+    window.dispatchEvent(new Event('keepcash:submissions-updated'));
   };
 
   const [form, setForm] = useState({
