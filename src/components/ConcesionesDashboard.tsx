@@ -47,6 +47,8 @@ type ReviewProduct = { id: number; nombre: string; descripcion?: string; precio:
 type ReviewConcession = { id: number; datos: { zona: string; ubicacion: string; concesion: string; tipoPdv: string }; productos: ReviewProduct[] };
 type ReviewSubmission = { id: string; evento: string; estadio: string; concesiones: ReviewConcession[]; estado: string; fecha: string; observaciones?: string; fechaRevision?: string };
 
+const limpiarCategoria = (valor?: string) => (valor || '').replace(/^\\d+\\s*[-–.]\\s*/, '').trim();
+
 const SUBMISSIONS_KEY = 'keepcash_rk_envios';
 const VENUES_KEY = 'keepcash_admin_estadios';
 const EVENTS_KEY = 'keepcash_admin_eventos';
@@ -76,7 +78,7 @@ const exportSubmission = (submission: ReviewSubmission) => {
     producto.precio,
     producto.precioOriginal ?? '',
     producto.factor,
-    producto.categoria || '',
+    limpiarCategoria(producto.categoria),
     producto.tipoProducto || '',
     producto.codigoEan || '',
     submission.observaciones || '',
@@ -698,7 +700,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                                   <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                                     <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Precio original</span><strong>${product.precioOriginal ?? '—'}</strong></div>
                                     <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Factor</span><strong>{product.factor || '—'}</strong></div>
-                                    <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Categoría</span><strong>{product.categoria || '—'}</strong></div>
+                                    <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Categoría</span><strong>{limpiarCategoria(product.categoria) || '—'}</strong></div>
                                     <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Tipo</span><strong>{product.tipoProducto || '—'}</strong></div>
                                   </div>
                                   <p className="mt-3 text-[10px] text-slate-400">EAN: {product.codigoEan || 'No capturado'} · Estado: {product.estado || '—'}</p>
