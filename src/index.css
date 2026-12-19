@@ -94,3 +94,14 @@ body {
 [data-theme="dark"] .kc-focus:focus-visible {
   outline-color: #5DE0D1 !important;
 }
+
+[data-theme="dark"] .kc-primary-action {
+  background-color: #167D73 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #2AA99B !important;
+  box-shadow: 0 8px 22px rgba(8, 127, 117, 0.22);
+}
+[data-theme="dark"] .kc-primary-action:hover {
+  background-color: #20988B !important;
+  color: #FFFFFF !important;
+}
