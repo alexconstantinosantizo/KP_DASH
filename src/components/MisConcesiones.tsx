@@ -252,7 +252,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
       const ws = wb.Sheets['Concesiones y productos'] || wb.Sheets[wb.SheetNames[0]];
       if (!ws) throw new Error('No se encontró una hoja con datos.');
       const filas = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' });
-      const requeridas = ['Zona', 'Ubicación', 'Concesión', 'Nombre', 'Precio', 'Factor', 'Categoría', 'Tipo de producto'];
+      const requeridas = ['Zona', 'Ubicación', 'Concesión', 'Nombre', 'Precio ($)', 'Factor', 'Categoría', 'Tipo de producto'];
       if (!filas.length) throw new Error('El archivo no contiene filas de productos.');
       const faltantes = requeridas.filter((campo) => !Object.prototype.hasOwnProperty.call(filas[0], campo));
       if (faltantes.length) throw new Error('Faltan columnas: ' + faltantes.join(', '));
@@ -260,10 +260,10 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
       let idProducto = 1;
       filas.forEach((fila, indice) => {
         const texto = (campo: string) => String(fila[campo] ?? '').trim();
-        const obligatorios = ['Zona', 'Ubicación', 'Concesión', 'Nombre', 'Precio', 'Factor', 'Categoría', 'Tipo de producto'];
+        const obligatorios = ['Zona', 'Ubicación', 'Concesión', 'Nombre', 'Precio ($)', 'Factor', 'Categoría', 'Tipo de producto'];
         const vacios = obligatorios.filter((campo) => !texto(campo));
         if (vacios.length) throw new Error('Fila ' + (indice + 2) + ': completa ' + vacios.join(', ') + '.');
-        const precio = Number(fila['Precio']);
+        const precio = Number(fila['Precio ($)']);
         const factor = Number(fila['Factor']);
         if (!Number.isFinite(precio) || precio < 0) throw new Error('Fila ' + (indice + 2) + ': el Precio debe ser un número válido mayor o igual a cero.');
         if (!Number.isFinite(factor) || factor <= 0) throw new Error('Fila ' + (indice + 2) + ': el Factor debe ser mayor a cero.');
