@@ -522,21 +522,32 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
         ))}
       </div>
 
-      {mensaje && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`fixed right-4 top-4 z-[100] flex max-w-[min(92vw,440px)] items-start gap-3 rounded-xl border px-4 py-3 text-sm font-semibold shadow-xl backdrop-blur-sm sm:right-6 sm:top-6 ${
-            mensaje.startsWith('No se pudo') || mensaje.startsWith('No se puede')
-              ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-[#351B20] dark:text-red-200'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-[#12332E] dark:text-emerald-200'
-          }`}
-        >
-          <span className="mt-0.5 shrink-0" aria-hidden="true">{mensaje.startsWith('No se pudo') || mensaje.startsWith('No se puede') ? '!' : '✓'}</span>
-          <span>{mensaje}</span>
-          <button type="button" onClick={() => setMensaje('')} aria-label="Cerrar notificación" className="ml-2 shrink-0 rounded-md px-1 text-current opacity-70 transition hover:opacity-100">×</button>
-        </div>
-      )}
+      {mensaje && (() => {
+        const esError = mensaje.startsWith('No se pudo') || mensaje.startsWith('No se puede');
+        return (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 px-4 py-6 backdrop-blur-sm" role="presentation">
+            <div
+              role={esError ? 'alertdialog' : 'dialog'}
+              aria-modal="true"
+              aria-live="polite"
+              aria-labelledby="rk-notificacion-titulo"
+              className={`relative w-full max-w-md rounded-3xl border bg-white p-8 text-center shadow-2xl dark:bg-[#172536] ${
+                esError ? 'border-red-200 dark:border-red-900' : 'border-emerald-200 dark:border-emerald-900'
+              }`}
+            >
+              <button type="button" onClick={() => setMensaje('')} aria-label="Cerrar notificación" className="absolute right-4 top-4 rounded-full px-3 py-1 text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-white">×</button>
+              <div className={`mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full text-4xl font-bold ${
+                esError ? 'bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-300' : 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300'
+              }`} aria-hidden="true">{esError ? '!' : '✓'}</div>
+              <h2 id="rk-notificacion-titulo" className="text-2xl font-bold text-slate-900 dark:text-white">{esError ? 'No se pudo completar' : '¡Operación realizada!'}</h2>
+              <p className="mt-3 text-base leading-7 text-slate-600 dark:text-slate-300">{mensaje}</p>
+              <button type="button" onClick={() => setMensaje('')} className={`mt-7 w-full rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition ${
+                esError ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'
+              }`}>Entendido</button>
+            </div>
+          </div>
+        );
+      })()}
       <p className="text-xs leading-5 text-[#94A3B8]">Los borradores y envíos se conservan en el almacenamiento de este navegador. No se sincronizan entre dispositivos ni llegan al equipo KeepCash hasta conectar el backend. Las fórmulas se definirán después de validar sus reglas.</p>
     </div>
   );
