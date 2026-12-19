@@ -131,12 +131,6 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
   const [mensaje, setMensaje] = useState('');
 
   useEffect(() => {
-    if (!mensaje) return;
-    const temporizador = window.setTimeout(() => setMensaje(''), 5000);
-    return () => window.clearTimeout(temporizador);
-  }, [mensaje]);
-
-  useEffect(() => {
     if (!borradorAEditar) return;
     const borrador = leerBorradores().find((item) => item.id === borradorAEditar);
     if (!borrador) return;
