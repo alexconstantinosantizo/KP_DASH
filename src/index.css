@@ -161,3 +161,12 @@ body {
   background: #14594F !important;
   color: #D8FFF5 !important;
 }
+
+[data-theme="dark"] .kc-excel-action {
+  background: #173A42 !important;
+  color: #D9FFF5 !important;
+  border-color: #287D72 !important;
+}
+[data-theme="dark"] .kc-excel-action:hover {
+  background: #20534F !important;
+}
