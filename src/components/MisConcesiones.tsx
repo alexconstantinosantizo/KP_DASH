@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Search, Save, Send, Trash2, FileSpreadsheet, ChevronDown, Store, Package } from 'lucide-react';
+import { Plus, Search, Save, Send, Trash2, FileSpreadsheet, ChevronDown, ChevronUp, Store, Package } from 'lucide-react';
 
 type DatosConcesion = { zona: string; ubicacion: string; concesion: string; tipoPdv: string };
 type Producto = { id: number; nombre: string; descripcion: string; precio: string; precioOriginal: string; factor: string; categoria: string; tipoProducto: string; estado: string; codigoEan: string };
@@ -115,6 +115,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
   const borradorInicial = leerBorrador();
   const [concesiones, setConcesiones] = useState<Concesion[]>(() => borradorInicial?.concesiones ? normalizarConcesiones(borradorInicial.concesiones) : [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
   const [busqueda, setBusqueda] = useState('');
+  const [concesionesExpandidas, setConcesionesExpandidas] = useState<number[]>([]);
   const [eventosAsignados] = useState<EventoAsignado[]>(leerEventosAsignados);
   const [evento, setEvento] = useState(() => {
     const guardado = leerBorrador()?.evento;
@@ -328,9 +329,15 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
                   <p className="mt-1 text-xs text-[#64748B]">{item.productos.length} producto(s) · Datos generales de la concesión</p>
                 </div>
               </div>
-              <button type="button" onClick={() => eliminarConcesion(item.id)} title="Eliminar concesión completa" className="inline-flex items-center gap-2 self-start rounded-lg px-3 py-2 text-xs font-semibold text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600 sm:self-auto"><Trash2 size={15} /> Eliminar concesión</button>
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button type="button" onClick={() => setConcesionesExpandidas((actuales) => actuales.includes(item.id) ? actuales.filter((id) => id !== item.id) : [...actuales, item.id])} aria-expanded={concesionesExpandidas.includes(item.id)} className="inline-flex items-center gap-2 rounded-xl border border-[#DCE3E8] bg-white px-3 py-2 text-xs font-bold text-[#087F75] transition hover:bg-[#E8F8F5]">
+                  {concesionesExpandidas.includes(item.id) ? <><ChevronUp size={16} /> Ocultar productos</> : <><ChevronDown size={16} /> Ver productos</>}
+                </button>
+                <button type="button" onClick={() => eliminarConcesion(item.id)} title="Eliminar concesión completa" className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /> Eliminar concesión</button>
+              </div>
             </div>
 
+            {concesionesExpandidas.includes(item.id) && <>
             <div className="grid gap-3 border-b border-[#E7EDF0] p-5 sm:grid-cols-2 xl:grid-cols-3">
               {([
                 ['zona', 'Zona', 'Ej. Norte'],
@@ -382,6 +389,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
               ))}
             </div>
             <div className="border-t border-[#E7EDF0] bg-[#FAFCFC] px-5 py-3 text-xs text-[#64748B]">Los campos siguen la plantilla Venue 6. Todos son obligatorios excepto Código EAN; el factor debe ser mayor a cero. Los datos de zona, ubicación y concesión aplican a todos los productos de este bloque.</div>
+            </>}
           </section>
         ))}
       </div>
