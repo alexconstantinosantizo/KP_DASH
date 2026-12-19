@@ -164,6 +164,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [submissions, setSubmissions] = useState<ReviewSubmission[]>(readSubmissions);
   const [observations, setObservations] = useState<Record<string, string>>({});
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
+  const [submissionToReturn, setSubmissionToReturn] = useState<string | null>(null);
 
   useEffect(() => {
     localStorage.setItem(VENUES_KEY, JSON.stringify(venues));
@@ -194,7 +195,6 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   };
 
   const updateSubmissionStatus = (id: string, estado: string) => {
-    if (estado === 'Corrección solicitada' && !window.confirm('¿Estás seguro de que deseas devolver este envío a RK?')) return;
     const comentario = (observations[id] || '').trim();
     const updated = readSubmissions().map((item) => item.id === id ? { ...item, estado, observaciones: comentario, fechaRevision: new Date().toISOString() } : item);
     localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify(updated));
@@ -713,7 +713,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                             <label className="block text-xs font-bold text-slate-600">Observaciones para RK (opcional)</label>
                             <textarea value={observations[submission.id] || ''} onChange={(e) => setObservations((old) => ({ ...old, [submission.id]: e.target.value }))} rows={3} placeholder="Si lo deseas, indica qué dato debe corregir el proveedor..." className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#16B8A6]" />
                             <div className="mt-3 flex flex-wrap justify-end gap-2">
-                              <button type="button" onClick={() => updateSubmissionStatus(submission.id, 'Corrección solicitada')} className="rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50">Devolver a RK</button>
+                              <button type="button" onClick={() => setSubmissionToReturn(submission.id)} className="rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50">Devolver a RK</button>
                               <button type="button" onClick={() => updateSubmissionStatus(submission.id, 'Aprobado')} className="inline-flex items-center gap-2 rounded-xl bg-[#087F75] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#066A62]"><Check size={15} /> Aprobar envío</button>
                             </div>
                           </div>
@@ -732,6 +732,26 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
           </footer>
         </main>
       </div>
+
+      {submissionToReturn && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#101C2C]/65 p-4 backdrop-blur-md" onClick={() => setSubmissionToReturn(null)}>
+          <motion.div initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-[26px] border border-white/70 bg-white shadow-[0_24px_80px_rgba(10,25,40,0.28)]">
+            <div className="bg-gradient-to-br from-[#FFF5F3] via-white to-[#F8FAFC] px-6 pb-5 pt-6">
+              <div className="flex items-start justify-between">
+                <div className="grid h-12 w-12 place-items-center rounded-2xl bg-rose-100 text-rose-600"><ArrowLeft size={22} /></div>
+                <button type="button" onClick={() => setSubmissionToReturn(null)} className="grid h-9 w-9 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18} /></button>
+              </div>
+              <p className="mt-5 text-[10px] font-extrabold tracking-[.18em] text-rose-500">CONFIRMAR DEVOLUCIÓN</p>
+              <h2 className="mt-2 text-xl font-bold text-[#142235]">¿Devolver este envío a RK?</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-500">El envío volverá al portal RK para que puedan revisarlo. Las observaciones que hayas escrito se conservarán; son opcionales.</p>
+            </div>
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-white p-5 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setSubmissionToReturn(null)} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50">Cancelar</button>
+              <button type="button" onClick={() => { updateSubmissionStatus(submissionToReturn, 'Corrección solicitada'); setSubmissionToReturn(null); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-600/20 transition hover:bg-rose-700"><ArrowLeft size={16} /> Sí, devolver a RK</button>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       {eventToDelete && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#101C2C]/65 p-4 backdrop-blur-md" onClick={() => setEventToDelete(null)}>
