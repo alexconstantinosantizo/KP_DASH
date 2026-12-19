@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import { apiRequest } from '../lib/api';
 import {
   Activity, ArrowLeft, Bell, Building2, CalendarDays, Check,
   ChevronRight, ClipboardCheck, LayoutDashboard, LogOut,
@@ -183,21 +184,12 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [submissionToReturn, setSubmissionToReturn] = useState<string | null>(null);
 
   useEffect(() => {
-    localStorage.setItem(VENUES_KEY, JSON.stringify(venues));
-    localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
-    localStorage.setItem(PROVIDERS_KEY, JSON.stringify(providers));
-    localStorage.setItem(ASSIGNMENTS_KEY, JSON.stringify(assignments));
-  }, [venues, events, providers, assignments]);
-
-  useEffect(() => {
-    const syncSubmissions = () => setSubmissions(readSubmissions());
-    syncSubmissions();
-    window.addEventListener('storage', syncSubmissions);
-    window.addEventListener('keepcash:submissions-updated', syncSubmissions);
-    return () => {
-      window.removeEventListener('storage', syncSubmissions);
-      window.removeEventListener('keepcash:submissions-updated', syncSubmissions);
-    };
+    let active=true;
+    const syncSubmissions=async()=>{try{const data=await apiRequest<ReviewSubmission[]>('/api/submissions');if(active)setSubmissions(data);}catch(error){console.error('No se pudieron sincronizar los envíos',error);}};
+    void syncSubmissions();
+    const refresh=()=>{void syncSubmissions();};
+    window.addEventListener('focus',refresh);
+    return ()=>{active=false;window.removeEventListener('focus',refresh);};
   }, []);
 
   const deleteEvent = (event: EventItem) => setEventToDelete(event);
@@ -210,12 +202,12 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
     setEventToDelete(null);
   };
 
-  const updateSubmissionStatus = (id: string, estado: string) => {
-    const comentario = (observations[id] || '').trim();
-    const updated = readSubmissions().map((item) => item.id === id ? { ...item, estado, observaciones: comentario, fechaRevision: new Date().toISOString() } : item);
-    localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify(updated));
-    setSubmissions(updated);
-    window.dispatchEvent(new Event('keepcash:submissions-updated'));
+  const updateSubmissionStatus = async (id: string, estado: string) => {
+    const comentario=(observations[id]||'').trim();
+    try {
+      const updated=await apiRequest<ReviewSubmission>(`/api/submissions/${encodeURIComponent(id)}/review`,{method:'PATCH',body:JSON.stringify({estado,observaciones:comentario})});
+      setSubmissions(current=>current.map(item=>item.id===id?updated:item));
+    } catch(error) { window.alert(error instanceof Error?error.message:'No se pudo guardar la revisión.'); }
   };
 
   const [form, setForm] = useState({
