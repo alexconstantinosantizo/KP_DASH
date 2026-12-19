@@ -130,3 +130,34 @@ body {
 [data-theme="dark"] .kc-add-concession:hover {
   background-color: #20988B !important;
 }
+
+/* Revisiones: preserve clear contrast for change highlights in dark mode. */
+[data-theme="dark"] .kc-review-concession.is-new {
+  background: #123B35 !important;
+  border-left-color: #36D6A5 !important;
+}
+[data-theme="dark"] .kc-review-concession h4,
+[data-theme="dark"] .kc-review-concession p {
+  color: #E2F5EF !important;
+}
+[data-theme="dark"] .kc-review-product.is-new {
+  background: #153B34 !important;
+  border-color: #2DBB91 !important;
+}
+[data-theme="dark"] .kc-review-product.is-price-changed {
+  background: #493719 !important;
+  border-color: #D6A441 !important;
+}
+[data-theme="dark"] .kc-review-product h5,
+[data-theme="dark"] .kc-review-product p,
+[data-theme="dark"] .kc-review-product strong,
+[data-theme="dark"] .kc-review-product span:not(.rounded-full) {
+  color: #F0F5F8 !important;
+}
+[data-theme="dark"] .kc-review-product .bg-slate-50 {
+  background: #203047 !important;
+}
+[data-theme="dark"] .kc-review-product .bg-\[\#E8F8F5\] {
+  background: #14594F !important;
+  color: #D8FFF5 !important;
+}
