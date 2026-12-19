@@ -181,6 +181,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [submissions, setSubmissions] = useState<ReviewSubmission[]>(readSubmissions);
   const [observations, setObservations] = useState<Record<string, string>>({});
   const [expandedConcessions, setExpandedConcessions] = useState<Record<string, boolean>>({});
+  const [concessionSearch, setConcessionSearch] = useState('');
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
   const [submissionToReturn, setSubmissionToReturn] = useState<string | null>(null);
 
@@ -694,11 +695,25 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                       </div>
                       <div className="space-y-4 p-5">
                         <div className="space-y-2">
-                          <div className="mb-2 flex items-center justify-between gap-3">
-                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Concesiones del envío</p>
-                            <span className="text-[10px] text-slate-400">Selecciona una para consultar sus productos</span>
+                          <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Concesiones del envío</p>
+                              <span className="mt-1 block text-[10px] text-slate-400">Selecciona una para consultar sus productos</span>
+                            </div>
+                            <div className="relative w-full sm:max-w-xs">
+                              <Search size={15} className="absolute left-3 top-3 text-slate-400" />
+                              <input
+                                value={concessionSearch}
+                                onChange={(e) => setConcessionSearch(e.target.value)}
+                                placeholder="Buscar concesión, zona o ubicación..."
+                                aria-label="Buscar concesiones"
+                                className={`${inputClass} py-2.5 pl-9`}
+                              />
+                            </div>
                           </div>
-                          {submission.concesiones.map((concession, ci) => {
+                          {submission.concesiones.filter((item) => `${item.datos.concesion} ${item.datos.zona} ${item.datos.ubicacion} ${item.datos.tipoPdv}`.toLocaleLowerCase('es-MX').includes(concessionSearch.trim().toLocaleLowerCase('es-MX'))).length === 0 ? (
+                            <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-400">No se encontraron concesiones con esa búsqueda.</div>
+                          ) : submission.concesiones.filter((item) => `${item.datos.concesion} ${item.datos.zona} ${item.datos.ubicacion} ${item.datos.tipoPdv}`.toLocaleLowerCase('es-MX').includes(concessionSearch.trim().toLocaleLowerCase('es-MX'))).map((concession, ci) => {
                             const concessionKey = submission.id + ':' + concession.id;
                             const expanded = !!expandedConcessions[concessionKey];
                             return (
