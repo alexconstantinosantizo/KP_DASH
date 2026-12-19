@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { Plus, Search, Save, Send, Trash2, FileSpreadsheet, ChevronDown, ChevronUp, Store, Package } from 'lucide-react';
 
 type DatosConcesion = { zona: string; ubicacion: string; concesion: string; tipoPdv: string };
@@ -186,28 +187,62 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
   };
 
 
-  const descargarPlantillaExcel = () => {
-    const encabezados = ['Zona', 'Ubicación', 'Concesión', 'Nombre', 'Descripción', 'Precio ($)', 'Precio original ($)', 'Factor', 'Categoría', 'Tipo de producto', 'Código EAN (opcional)'];
-    const ejemplo = ['Norte', 'Nivel 1, pasillo A', 'Concesión ejemplo', 'Agua natural 600 ml', 'Agua natural 600 ml - Concesión ejemplo', 35, 35, 1, 'BEBIDAS', 'BEBIDAS', '7500000000000'];
-    const ws = XLSX.utils.aoa_to_sheet([encabezados, ejemplo]);
-    ws['!cols'] = [14, 24, 24, 26, 38, 15, 20, 12, 20, 22, 22].map((wch) => ({ wch }));
-    ws['!autofilter'] = { ref: 'A1:K2' };
-    const instrucciones = XLSX.utils.aoa_to_sheet([
+  const descargarPlantillaExcel = async () => {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'KeepCash';
+    workbook.subject = 'Plantilla oficial de concesiones y productos RK';
+    const ws = workbook.addWorksheet('Concesiones y productos');
+    ws.columns = [
+      { header: 'Zona', key: 'zona', width: 18 },
+      { header: 'Ubicación', key: 'ubicacion', width: 26 },
+      { header: 'Concesión', key: 'concesion', width: 28 },
+      { header: 'Nombre', key: 'nombre', width: 28 },
+      { header: 'Precio ($)', key: 'precio', width: 16 },
+      { header: 'Factor', key: 'factor', width: 14 },
+      { header: 'Categoría', key: 'categoria', width: 22 },
+      { header: 'Tipo de producto', key: 'tipoProducto', width: 22 },
+      { header: 'Código EAN (opcional)', key: 'codigoEan', width: 24 },
+    ];
+    ws.addRow(['Norte', 'Nivel 1, pasillo A', 'Concesión ejemplo', 'Agua natural 600 ml', 35, 1, 'BEBIDAS', 'BEBIDAS', '7500000000000']);
+    ws.views = [{ state: 'frozen', ySplit: 1 }];
+    ws.autoFilter = 'A1:I2';
+    ws.getRow(1).height = 30;
+    ws.getRow(1).eachCell((cell) => {
+      cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF087F75' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    });
+    ws.getColumn(5).numFmt = '$#,##0.00';
+    ws.getColumn(6).numFmt = '0.00';
+    for (let row = 2; row <= 501; row++) {
+      ws.getCell(row, 5).dataValidation = { type: 'decimal', operator: 'greaterThanOrEqual', formulae: [0], allowBlank: false, showErrorMessage: true, errorTitle: 'Precio no válido', error: 'Captura un precio numérico igual o mayor a cero.' };
+      ws.getCell(row, 6).dataValidation = { type: 'decimal', operator: 'greaterThan', formulae: [0], allowBlank: false, showErrorMessage: true, errorTitle: 'Factor no válido', error: 'El factor debe ser mayor a cero.' };
+      ws.getCell(row, 7).dataValidation = { type: 'list', formulae: ['"' + categorias.join(',') + '"'], allowBlank: false, showErrorMessage: true, errorTitle: 'Categoría no válida', error: 'Selecciona una categoría de la lista.' };
+      ws.getCell(row, 8).dataValidation = { type: 'list', formulae: ['"' + tiposProducto.join(',') + '"'], allowBlank: false, showErrorMessage: true, errorTitle: 'Tipo no válido', error: 'Selecciona un tipo de producto de la lista.' };
+    }
+    const guia = workbook.addWorksheet('Instrucciones');
+    guia.columns = [{ width: 115 }];
+    [
       ['INSTRUCCIONES PARA RK'],
-      ['Una fila representa un producto. Repite Zona, Ubicación y Concesión en todas las filas que pertenezcan a la misma concesión.'],
-      ['Obligatorios: Zona, Ubicación, Concesión, Nombre, Precio, Factor, Categoría y Tipo de producto.'],
-      ['Descripción es opcional; si se deja vacía, el portal la genera con Nombre + Concesión.'],
-      ['Precio original es opcional; si se deja vacío, se usará el Precio. Código EAN es opcional.'],
-      ['Categoría permitida: CERVEZA, BEBIDAS, ALIMENTOS, SNACKS, VASOS, DRINKS, DULCES, ICEE, SOUVENIR, DESTILADO, EXTRA, VENTA OFFLINE, VISA DESCUENTO, BOTELLA, PAQUETES, REGALOS, PROMOCION.'],
-      ['Tipo de producto permitido: ALIMENTOS, BEBIDAS o DEFAULT.'],
-      ['No agregues ni cambies los nombres de las columnas. Elimina la fila de ejemplo antes de capturar tus datos.'],
-      ['Guarda el archivo como .xlsx y luego impórtalo desde Mis concesiones.']
-    ]);
-    instrucciones['!cols'] = [{ wch: 115 }];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Concesiones y productos');
-    XLSX.utils.book_append_sheet(wb, instrucciones, 'Instrucciones');
-    XLSX.writeFile(wb, 'Plantilla_KeepCash_RK.xlsx');
+      ['Cada fila representa un producto. Repite Zona, Ubicación y Concesión en todas las filas que pertenezcan a la misma concesión.'],
+      ['Campos obligatorios: Zona, Ubicación, Concesión, Nombre, Precio, Factor, Categoría y Tipo de producto.'],
+      ['Categoría y Tipo de producto tienen menús desplegables; selecciona una opción de la lista.'],
+      ['Precio original se establece automáticamente igual al Precio capturado. No es necesario capturarlo.'],
+      ['Descripción se genera automáticamente con el Nombre del producto + nombre de la Concesión. No es necesario capturarla.'],
+      ['Código EAN es opcional. Mantén el formato de texto para conservar ceros iniciales.'],
+      ['La primera fila contiene un ejemplo: reemplázalo o elimínalo antes de importar. No cambies los encabezados.'],
+      ['Guarda el archivo en formato .xlsx e impórtalo desde Mis concesiones.'],
+    ].forEach((row) => guia.addRow(row));
+    guia.getRow(1).font = { bold: true, size: 16, color: { argb: 'FF087F75' } };
+    guia.eachRow((row, index) => { if (index > 1) row.height = 24; row.alignment = { vertical: 'middle', wrapText: true }; });
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = 'Plantilla_KeepCash_RK.xlsx';
+    enlace.click();
+    URL.revokeObjectURL(url);
   };
 
   const importarPlantillaExcel = async (archivo: File) => {
@@ -243,11 +278,10 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
           grupo = { id: grupos.size + 1, datos: { zona, ubicacion, concesion: nombreConcesion, tipoPdv: '' }, productos: [] };
           grupos.set(clave, grupo);
         }
-        const precioOriginalRaw = fila['Precio original ($)'];
-        const precioOriginal = String(precioOriginalRaw ?? '').trim() ? String(precioOriginalRaw).trim() : String(precio);
+        const precioOriginal = String(precio);
         grupo.productos.push({
           id: idProducto++, nombre: texto('Nombre'),
-          descripcion: texto('Descripción') || generarDescripcion(texto('Nombre'), nombreConcesion),
+          descripcion: generarDescripcion(texto('Nombre'), nombreConcesion),
           precio: String(precio), precioOriginal, factor: String(factor), categoria, tipoProducto: tipo,
           estado: 'Activo', codigoEan: texto('Código EAN (opcional)')
         });
