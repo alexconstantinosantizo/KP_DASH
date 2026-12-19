@@ -7,11 +7,11 @@
 
 ## 1. Decisión de arquitectura
 
-Se propone un **monolito modular**: una sola API REST en Node.js + TypeScript, organizada por módulos de negocio. Es más sencillo de desplegar y mantener que separar servicios desde el inicio, y permite crecer sin rehacer el flujo principal.
+Se propone una arquitectura **desacoplada y portable**. El frontend React se compila como archivos estáticos y puede publicarse en cualquier hosting que sirva HTML/CSS/JS. La API se mantiene como un monolito modular Node.js + TypeScript, desplegable en el mismo proveedor si el plan lo permite o en un servicio externo compatible. Así, el hosting no obliga a cambiar el código de la interfaz.
 
 - **Frontend:** React + TypeScript + Vite (la aplicación actual).
 - **API:** Node.js + TypeScript + Express.
-- **Persistencia:** base de datos relacional. PostgreSQL es la primera opción técnica; MySQL queda como alternativa hasta confirmar qué ofrece el plan de Hostinger.
+- **Persistencia de producción:** base de datos relacional detrás de la API. MySQL o PostgreSQL según el proveedor de base de datos elegido; el frontend no depende de ninguno de los dos.
 - **Acceso a datos:** capa de repositorios/servicios para que el motor de base de datos no quede acoplado a las pantallas.
 - **Archivos:** almacenamiento de archivos separado de los registros de negocio; no guardar credenciales ni archivos privados en el repositorio.
 - **Contrato:** JSON sobre HTTPS, prefijo `/api/v1`.
@@ -20,14 +20,14 @@ No se debe iniciar la implementación de producción con localStorage como fuent
 
 ## 2. Compatibilidad con Hostinger
 
-Como todavía no se conoce el producto contratado, la arquitectura no presupone que el plan actual permita ejecutar Node.js.
+Como todavía no se conoce el producto contratado, **no se presupone que el plan permita ejecutar Node.js ni alojar una base de datos**. El frontend estático será portable; la API y la base de datos podrán vivir en otro servicio sin cambiar las pantallas.
 
 | Escenario al confirmar el plan | Despliegue recomendado |
 |---|---|
 | Hostinger con soporte para aplicaciones Node.js | Frontend estático y API Node en el mismo alojamiento, si el plan permite ambos. |
 | Cloud/VPS con acceso suficiente | Frontend estático + API Node como proceso administrado + base de datos. |
 | Hosting compartido sin runtime Node.js | Publicar el frontend en Hostinger y alojar la API Node en un servicio compatible; conectar por HTTPS. |
-| Plan aún desconocido | Desarrollar localmente con variables de entorno y despliegue desacoplado; decidir topología al verificar el panel. |
+| Plan aún desconocido o básico | Publicar el frontend estático en Hostinger; alojar API Node y base de datos en un proveedor compatible cuando se habilite el backend. |
 
 **Verificaciones antes de publicar:** disponibilidad de Node.js y versión, forma de mantener el proceso activo, configuración de variables de entorno, dominios/subdominios y SSL, acceso a base de datos, backups y límites de recursos. No se debe cambiar el backend a PHP solo por desconocer el plan.
 
@@ -156,3 +156,30 @@ El backend tendrá su propio `package.json` para no alterar de golpe la configur
 - Quién puede crear/editar catálogos y asignaciones.
 
 Estas decisiones no bloquean el diseño modular ni el desarrollo local del contrato de API.
+
+
+## 11. Entrega de demostración (prioridad inmediata)
+
+La versión frontend actual permite demostrar el flujo RK → KeepCash usando el mismo navegador y el mismo origen:
+
+- KeepCash registra catálogos y asignaciones.
+- RK consulta eventos asignados, captura concesiones/productos y guarda borradores.
+- RK envía la captura a revisión.
+- KeepCash revisa, aprueba o devuelve con observación.
+- RK consulta el estado y la observación.
+- KeepCash exporta el envío a CSV.
+
+Los catálogos administrativos se guardan en localStorage y se recuperan al recargar la página. Los envíos y revisiones también se guardan en localStorage. Se utiliza un evento de ventana para refrescar la cola de revisión cuando ambas vistas están abiertas en la misma pestaña.
+
+**Límite explícito de esta entrega:** localStorage solo comparte datos dentro del mismo navegador, perfil y origen. No permite que RK y KeepCash trabajen desde computadoras distintas ni proporciona autenticación real, seguridad multiusuario, respaldo central o auditoría de servidor. Por tanto, esta entrega es una demostración funcional local, no un sistema productivo multiusuario.
+
+## 12. Matriz de portabilidad
+
+| Capacidad del hosting | Resultado |
+|---|---|
+| Solo hosting estático | El frontend se publica; la API debe desplegarse aparte para persistencia compartida. |
+| Hosting con Node.js | Frontend y API pueden convivir si el plan cumple los requisitos de procesos y recursos. |
+| VPS | Frontend, API y base de datos pueden desplegarse en el mismo servidor, con configuración y mantenimiento del servidor. |
+| Proveedor futuro distinto de Hostinger | No requiere reescribir React; solo configurar URL de API y despliegue. |
+
+Variable prevista para la conexión futura: `VITE_API_BASE_URL`. No se debe incluir una URL de producción ficticia ni secretos en el frontend.
