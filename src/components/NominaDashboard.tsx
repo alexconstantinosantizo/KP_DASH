@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   LayoutGrid, Wallet, Users, Calculator, AlertTriangle, FileText,
   Landmark, FileBarChart, Settings, Grid, LogOut, Bell, ChevronDown,
-  ChevronRight, Eye, Check, MoreHorizontal, DollarSign, Receipt,
+  ChevronRight, Eye, Check, MoreHorizontal, Receipt,
   Send, Menu, X, ArrowUpRight, Clock3, CircleCheck, CircleAlert,
   Sparkles, Search, ShieldCheck, TrendingUp, Building2,
   CircleDollarSign,
