@@ -5,7 +5,7 @@ import {
   Activity, ArrowLeft, Bell, Building2, CalendarDays, Check,
   ChevronRight, ClipboardCheck, LayoutDashboard, LogOut,
   Plus, Search, Settings2, ShieldCheck, Store, Users,
-  Wallet, X, Clock3, CircleAlert, Eye, Menu, FileSpreadsheet
+  Wallet, X, Clock3, CircleAlert, Eye, Menu, FileSpreadsheet, Trash2
 } from 'lucide-react';
 
 interface Props {
@@ -179,6 +179,16 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
       window.removeEventListener('keepcash:submissions-updated', syncSubmissions);
     };
   }, []);
+
+  const deleteEvent = (event: EventItem) => {
+    const linkedAssignments = assignments.filter((item) => item.event === event.name);
+    const message = linkedAssignments.length
+      ? `¿Eliminar "${event.name}"? También se eliminarán sus ${linkedAssignments.length} asignación(es).`
+      : `¿Eliminar el evento "${event.name}"?`;
+    if (!window.confirm(message)) return;
+    setEvents((current) => current.filter((item) => item.id !== event.id));
+    setAssignments((current) => current.filter((item) => item.event !== event.name));
+  };
 
   const updateSubmissionStatus = (id: string, estado: string) => {
     const comentario = (observations[id] || '').trim();
@@ -564,27 +574,29 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
             )}
 
             {section === 'eventos' && (
-              <section className="overflow-hidden rounded-[20px] border border-white bg-white/90 shadow-sm">
-                <div className="border-b border-slate-100 p-4">
+              <section className="space-y-4">
+                <div className="rounded-[20px] border border-white bg-white/90 p-4 shadow-sm">
                   <div className="relative max-w-sm">
                     <Search size={16} className="absolute left-3 top-3 text-slate-400" />
                     <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar eventos..." className={`${inputClass} pl-9`} />
                   </div>
                 </div>
-                <table className="w-full min-w-[650px] text-left">
-                  {tableHead(['Evento', 'Estadio', 'Fecha', 'Estado'])}
-                  <tbody>
+                {filteredEvents.length === 0 ? emptyState('No se encontraron eventos.') : (
+                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {filteredEvents.map(item => (
-                      <tr key={item.id} className="border-b border-slate-100 last:border-0">
-                        <td className="px-5 py-4 text-sm font-bold">{item.name}</td>
-                        <td className="px-5 py-4 text-sm text-slate-500">{item.venue}</td>
-                        <td className="px-5 py-4 text-sm text-slate-500">{item.date}</td>
-                        <td className="px-5 py-4">{badge(item.status)}</td>
-                      </tr>
+                      <article key={item.id} className="rounded-[20px] border border-white bg-white/95 p-5 shadow-sm">
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#EEF2FF] text-[#6479D8]"><CalendarDays size={20} /></span>
+                          {badge(item.status)}
+                        </div>
+                        <h3 className="mt-4 text-base font-bold text-[#142235]">{item.name}</h3>
+                        <p className="mt-2 flex items-center gap-2 text-sm text-slate-500"><Building2 size={15} /> {item.venue}</p>
+                        <p className="mt-1 flex items-center gap-2 text-sm text-slate-500"><Clock3 size={15} /> {item.date}</p>
+                        <button type="button" onClick={() => deleteEvent(item)} className="mt-5 inline-flex items-center gap-2 rounded-xl border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-50"><Trash2 size={15} /> Eliminar evento</button>
+                      </article>
                     ))}
-                  </tbody>
-                </table>
-                {filteredEvents.length === 0 && emptyState('No se encontraron eventos.')}
+                  </div>
+                )}
               </section>
             )}
 
@@ -675,23 +687,23 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                               <h4 className="text-sm font-bold text-[#142235]">{concession.datos.concesion || `Concesión ${ci + 1}`}</h4>
                               <p className="mt-1 text-xs text-slate-500">Zona: {concession.datos.zona} · Ubicación: {concession.datos.ubicacion}</p>
                             </div>
-                            <div className="overflow-x-auto">
-                              <table className="w-full min-w-[1450px] text-left">
-                                <thead><tr className="border-b border-slate-100">
-                                  {['Nombre','Descripción','Precio','Precio original','Factor','Categoría','Tipo de producto','Estado','Código EAN'].map((heading) => <th key={heading} className="px-3 py-3 text-[10px] font-bold uppercase tracking-wide text-slate-400">{heading}</th>)}
-                                </tr></thead>
-                                <tbody>{concession.productos.map((product) => <tr key={product.id} className="border-b border-slate-100 last:border-0">
-                                  <td className="px-3 py-3 text-xs font-semibold">{product.nombre}</td>
-                                  <td className="max-w-[240px] px-3 py-3 text-xs">{product.descripcion || '—'}</td>
-                                  <td className="px-3 py-3 text-xs">{product.precio}</td>
-                                  <td className="px-3 py-3 text-xs">{product.precioOriginal ?? '—'}</td>
-                                  <td className="px-3 py-3 text-xs">{product.factor}</td>
-                                  <td className="px-3 py-3 text-xs">{product.categoria || '—'}</td>
-                                  <td className="px-3 py-3 text-xs">{product.tipoProducto || '—'}</td>
-                                  <td className="px-3 py-3 text-xs">{product.estado || '—'}</td>
-                                  <td className="px-3 py-3 text-xs">{product.codigoEan || '—'}</td>
-                                </tr>)}</tbody>
-                              </table>
+                            <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
+                              {concession.productos.map((product) => (
+                                <div key={product.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <h5 className="text-sm font-bold text-[#142235]">{product.nombre || 'Producto sin nombre'}</h5>
+                                    <span className="rounded-lg bg-[#E8F8F5] px-2 py-1 text-xs font-bold text-[#087F75]">${product.precio}</span>
+                                  </div>
+                                  <p className="mt-2 text-xs leading-5 text-slate-500">{product.descripcion || 'Sin descripción'}</p>
+                                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                                    <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Precio original</span><strong>${product.precioOriginal ?? '—'}</strong></div>
+                                    <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Factor</span><strong>{product.factor || '—'}</strong></div>
+                                    <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Categoría</span><strong>{product.categoria || '—'}</strong></div>
+                                    <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Tipo</span><strong>{product.tipoProducto || '—'}</strong></div>
+                                  </div>
+                                  <p className="mt-3 text-[10px] text-slate-400">EAN: {product.codigoEan || 'No capturado'} · Estado: {product.estado || '—'}</p>
+                                </div>
+                              ))}
                             </div>
                           </div>
                         ))}
