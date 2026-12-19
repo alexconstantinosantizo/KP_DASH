@@ -662,7 +662,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                     <h2 className="font-semibold text-[#142235]">Envíos de proveedores</h2>
                     <p className="mt-1 text-xs text-slate-400">Los registros de RK guardados en este navegador aparecen aquí.</p>
                   </div>
-                  <button type="button" onClick={() => setSubmissions(readSubmissions())} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">Actualizar bandeja</button>
+                  <button type="button" onClick={async () => { try { setSubmissions(await apiRequest<ReviewSubmission[]>('/api/submissions')); } catch (error) { window.alert(error instanceof Error ? error.message : 'No se pudo actualizar.'); } }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">Actualizar bandeja</button>
                 </div>
                 {submissions.length === 0 ? (
                   <div className="rounded-[20px] border border-white bg-white/90 p-10 text-center shadow-sm">
