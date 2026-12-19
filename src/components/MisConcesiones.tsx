@@ -96,7 +96,8 @@ const normalizarConcesiones = (concesiones: Concesion[]): Concesion[] => {
   });
 };
 
-const categorias = ['18 - CERVEZA', '19 - BEBIDAS', '20 - ALIMENTOS', '21 - SNACKS', '22 - VASOS', '23 - DRINKS', '24 - DULCES', '25 - ICEE', '28 - SOUVENIR', '29 - DESTILADO', '30 - EXTRA', '61 - VENTA OFFLINE', '85 - VISA DESCUENTO', '115 - BOTELLA', '140 - PAQUETES', '141 - REGALOS', '142 - PROMOCION'];
+const categorias = ['CERVEZA', 'BEBIDAS', 'ALIMENTOS', 'SNACKS', 'VASOS', 'DRINKS', 'DULCES', 'ICEE', 'SOUVENIR', 'DESTILADO', 'EXTRA', 'VENTA OFFLINE', 'VISA DESCUENTO', 'BOTELLA', 'PAQUETES', 'REGALOS', 'PROMOCION'];
+const limpiarCategoria = (valor: string) => valor.replace(/^\\d+\\s*[-–.]\\s*/, '').trim();
 const tiposProducto = ['1 - ALIMENTOS', '2 - BEBIDAS', '3 - DEFAULT'];
 
 const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: string; type?: string }[] = [
