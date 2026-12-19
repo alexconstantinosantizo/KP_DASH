@@ -48,6 +48,14 @@ type ReviewConcession = { id: number; datos: { zona: string; ubicacion: string; 
 type ReviewSubmission = { id: string; evento: string; estadio: string; concesiones: ReviewConcession[]; estado: string; fecha: string; observaciones?: string; fechaRevision?: string };
 
 const SUBMISSIONS_KEY = 'keepcash_rk_envios';
+const VENUES_KEY = 'keepcash_admin_estadios';
+const EVENTS_KEY = 'keepcash_admin_eventos';
+const PROVIDERS_KEY = 'keepcash_admin_proveedores';
+const ASSIGNMENTS_KEY = 'keepcash_admin_asignaciones';
+const readList = <T,>(key: string, fallback: T[]): T[] => {
+  try { const value = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(value) ? value : fallback; }
+  catch { return fallback; }
+};
 const readSubmissions = (): ReviewSubmission[] => {
   try { return JSON.parse(localStorage.getItem(SUBMISSIONS_KEY) || '[]'); } catch { return []; }
 };
@@ -147,10 +155,10 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState(false);
-  const [venues, setVenues] = useState(initialVenues);
-  const [events, setEvents] = useState(initialEvents);
-  const [providers, setProviders] = useState(initialProviders);
-  const [assignments, setAssignments] = useState(initialAssignments);
+  const [venues, setVenues] = useState(() => readList(VENUES_KEY, initialVenues));
+  const [events, setEvents] = useState(() => readList(EVENTS_KEY, initialEvents));
+  const [providers, setProviders] = useState(() => readList(PROVIDERS_KEY, initialProviders));
+  const [assignments, setAssignments] = useState(() => readList(ASSIGNMENTS_KEY, initialAssignments));
   const [submissions, setSubmissions] = useState<ReviewSubmission[]>(readSubmissions);
   const [observations, setObservations] = useState<Record<string, string>>({});
 
@@ -169,7 +177,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
     }
     const updated = readSubmissions().map((item) => item.id === id ? { ...item, estado, observaciones: comentario, fechaRevision: new Date().toISOString() } : item);
     localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify(updated));
-    setSubmissions(updated);
+    setSubmissions(updated);\n    window.dispatchEvent(new Event('keepcash:submissions-updated'));
   };
 
   const [form, setForm] = useState({
