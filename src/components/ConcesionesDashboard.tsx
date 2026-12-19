@@ -4,8 +4,8 @@ import { motion } from 'framer-motion';
 import {
   Activity, ArrowLeft, Bell, Building2, CalendarDays, Check,
   ChevronRight, ClipboardCheck, LayoutDashboard, LogOut,
-  Plus, Search, Settings2, ShieldCheck, Store, Users,
-  Wallet, X, Clock3, CircleAlert, Eye, Menu, FileSpreadsheet, Trash2
+  Plus, Search, ShieldCheck, Store, Users,
+  X, Clock3, CircleAlert, Menu, FileSpreadsheet, Trash2
 } from 'lucide-react';
 
 interface Props {
