@@ -19,6 +19,7 @@ body {
 }
 [data-theme="dark"] body { background: #0B1220; }
 [data-theme="dark"] [class~="bg-white"],
+[data-theme="dark"] [class*="bg-[#F4F6F9]"],
 [data-theme="dark"] [class*="bg-[#FFFFFF]"],
 [data-theme="dark"] [class*="bg-[#FCFDFD]"],
 [data-theme="dark"] [class*="bg-[#FAFCFC]"],
