@@ -293,7 +293,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#DCE7E8] bg-gradient-to-r from-[#E8F8F5] via-white to-[#F3F5F7] p-5">
+      <div className="kc-rk-event-panel rounded-2xl border border-[#DCE7E8] bg-gradient-to-r from-[#E8F8F5] via-white to-[#F3F5F7] p-5">
         <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <div><label className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#64748B]">Empresa proveedora</label><div className="text-lg font-bold text-[#101C2C]">RK</div></div>
           <div>
@@ -314,7 +314,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
           <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
           <input type="text" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar concesión o producto..." className="w-full rounded-xl border border-[#DCE3E8] bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#16B8A6]" />
         </div>
-        <button type="button" onClick={agregarConcesion} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#16B8A6] bg-[#E8F8F5] px-4 py-3 text-sm font-bold text-[#087F75] transition hover:bg-[#DDF7EF]"><Plus size={17} /> Agregar concesión</button>
+        <button type="button" onClick={agregarConcesion} className="kc-add-concession inline-flex items-center justify-center gap-2 rounded-xl border border-[#16B8A6] bg-[#E8F8F5] px-4 py-3 text-sm font-bold text-[#087F75] transition hover:bg-[#DDF7EF]"><Plus size={17} /> Agregar concesión</button>
       </div>
 
       <div className="space-y-5">
