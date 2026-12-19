@@ -519,13 +519,13 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
       {mensaje && (() => {
         const esError = mensaje.startsWith('No se pudo') || mensaje.startsWith('No se puede');
         return (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 px-4 py-6 backdrop-blur-sm" role="presentation">
+          <div className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center px-4 py-6" role="presentation">
             <div
               role={esError ? 'alertdialog' : 'dialog'}
               aria-modal="true"
               aria-live="polite"
               aria-labelledby="rk-notificacion-titulo"
-              className={`relative w-full max-w-md rounded-3xl border bg-white p-8 text-center shadow-2xl dark:bg-[#172536] ${
+              className={`pointer-events-auto relative w-full max-w-md rounded-3xl border bg-white p-8 text-center shadow-2xl dark:bg-[#172536] ${
                 esError ? 'border-red-200 dark:border-red-900' : 'border-emerald-200 dark:border-emerald-900'
               }`}
             >
