@@ -180,6 +180,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [assignments, setAssignments] = useState(() => readList(ASSIGNMENTS_KEY, initialAssignments));
   const [submissions, setSubmissions] = useState<ReviewSubmission[]>(readSubmissions);
   const [observations, setObservations] = useState<Record<string, string>>({});
+  const [expandedConcessions, setExpandedConcessions] = useState<Record<string, boolean>>({});
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
   const [submissionToReturn, setSubmissionToReturn] = useState<string | null>(null);
 
@@ -692,34 +693,53 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                         </div>
                       </div>
                       <div className="space-y-4 p-5">
-                        {submission.concesiones.map((concession, ci) => (
-                          <div key={concession.id} className="overflow-hidden rounded-xl border border-slate-200">
-                            <div className={`kc-review-concession px-4 py-3 ${cambios.nuevaConcesion.has(concession.id) ? "is-new border-l-4 border-emerald-500 bg-emerald-50" : "bg-slate-50"}`}>
-                              <div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-bold text-[#142235]">{concession.datos.concesion || `Concesión ${ci + 1}`}</h4>{cambios.nuevaConcesion.has(concession.id) && <span className="rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-extrabold text-white">NUEVA CONCESIÓN</span>}</div>
-                              <p className="mt-1 text-xs text-slate-500">Zona: {concession.datos.zona} · Ubicación: {concession.datos.ubicacion}</p>
-                            </div>
-                            <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
-                              {concession.productos.map((product) => (
-                                <div key={product.id} className={`kc-review-product rounded-xl border p-4 ${cambios.nuevosProductos.has(concession.id + ":" + product.id) ? "is-new border-emerald-400 bg-emerald-50/70" : cambios.preciosCambiados.has(concession.id + ":" + product.id) ? "is-price-changed border-amber-400 bg-amber-50/70" : "border-slate-200 bg-white"}`}>
-                                  {cambios.nuevosProductos.has(concession.id + ":" + product.id) && <span className="mb-2 inline-flex rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-extrabold text-white">NUEVO PRODUCTO</span>}
-                                  {cambios.preciosCambiados.has(concession.id + ":" + product.id) && <span className="mb-2 inline-flex rounded-full bg-amber-500 px-2 py-1 text-[9px] font-extrabold text-white">PRECIO MODIFICADO</span>}
-                                  <div className="flex items-start justify-between gap-2">
-                                    <h5 className="text-sm font-bold text-[#142235]">{product.nombre || 'Producto sin nombre'}</h5>
-                                    <span className="rounded-lg bg-[#E8F8F5] px-2 py-1 text-xs font-bold text-[#087F75]">${product.precio}</span>
-                                  </div>
-                                  <p className="mt-2 text-xs leading-5 text-slate-500">{product.descripcion || 'Sin descripción'}</p>
-                                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                                    <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Precio original</span><strong>${product.precioOriginal ?? '—'}</strong></div>
-                                    <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Factor</span><strong>{product.factor || '—'}</strong></div>
-                                    <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Categoría</span><strong>{limpiarCategoria(product.categoria) || '—'}</strong></div>
-                                    <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Tipo</span><strong>{limpiarCategoria(product.tipoProducto) || '—'}</strong></div>
-                                  </div>
-                                  <p className="mt-3 text-[10px] text-slate-400">EAN: {product.codigoEan || 'No capturado'} · Estado: {product.estado || '—'}</p>
-                                </div>
-                              ))}
-                            </div>
+                        <div className="space-y-2">
+                          <div className="mb-2 flex items-center justify-between gap-3">
+                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Concesiones del envío</p>
+                            <span className="text-[10px] text-slate-400">Selecciona una para consultar sus productos</span>
                           </div>
-                        ))}
+                          {submission.concesiones.map((concession, ci) => {
+                            const concessionKey = submission.id + ':' + concession.id;
+                            const expanded = !!expandedConcessions[concessionKey];
+                            return (
+                              <div key={concession.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                                <button type="button" aria-expanded={expanded} onClick={() => setExpandedConcessions(old => ({ ...old, [concessionKey]: !old[concessionKey] }))} className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 ${cambios.nuevaConcesion.has(concession.id) ? 'border-l-4 border-emerald-500 bg-emerald-50/70' : 'bg-slate-50/80'}`}>
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <h4 className="text-sm font-bold text-[#142235]">{concession.datos.concesion || `Concesión ${ci + 1}`}</h4>
+                                      {cambios.nuevaConcesion.has(concession.id) && <span className="rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-extrabold text-white">NUEVA</span>}
+                                    </div>
+                                    <p className="mt-1 text-xs text-slate-500">Zona: {concession.datos.zona || '—'} · Ubicación: {concession.datos.ubicacion || '—'}</p>
+                                    <p className="mt-1 text-[10px] font-semibold text-slate-400">{concession.productos.length} producto(s)</p>
+                                  </div>
+                                  <ChevronRight size={18} className={`shrink-0 text-slate-400 transition-transform ${expanded ? 'rotate-90' : ''}`} />
+                                </button>
+                                {expanded && (
+                                  <div className="grid gap-3 border-t border-slate-100 p-3 sm:grid-cols-2 xl:grid-cols-3">
+                                    {concession.productos.map((product) => (
+                                      <div key={product.id} className={`kc-review-product rounded-xl border p-4 ${cambios.nuevosProductos.has(concession.id + ":" + product.id) ? "is-new border-emerald-400 bg-emerald-50/70" : cambios.preciosCambiados.has(concession.id + ":" + product.id) ? "is-price-changed border-amber-400 bg-amber-50/70" : "border-slate-200 bg-white"}`}>
+                                        {cambios.nuevosProductos.has(concession.id + ":" + product.id) && <span className="mb-2 inline-flex rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-extrabold text-white">NUEVO PRODUCTO</span>}
+                                        {cambios.preciosCambiados.has(concession.id + ":" + product.id) && <span className="mb-2 inline-flex rounded-full bg-amber-500 px-2 py-1 text-[9px] font-extrabold text-white">PRECIO MODIFICADO</span>}
+                                        <div className="flex items-start justify-between gap-2">
+                                          <h5 className="text-sm font-bold text-[#142235]">{product.nombre || 'Producto sin nombre'}</h5>
+                                          <span className="rounded-lg bg-[#E8F8F5] px-2 py-1 text-xs font-bold text-[#087F75]">${product.precio}</span>
+                                        </div>
+                                        <p className="mt-2 text-xs leading-5 text-slate-500">{product.descripcion || 'Sin descripción'}</p>
+                                        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                                          <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Precio original</span><strong>${product.precioOriginal ?? '—'}</strong></div>
+                                          <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Factor</span><strong>{product.factor || '—'}</strong></div>
+                                          <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Categoría</span><strong>{limpiarCategoria(product.categoria) || '—'}</strong></div>
+                                          <div className="rounded-lg bg-slate-50 p-2"><span className="block text-[10px] text-slate-400">Tipo</span><strong>{limpiarCategoria(product.tipoProducto) || '—'}</strong></div>
+                                        </div>
+                                        <p className="mt-3 text-[10px] text-slate-400">EAN: {product.codigoEan || 'No capturado'} · Estado: {product.estado || '—'}</p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
                         {submission.observaciones && <div className="rounded-xl bg-rose-50 p-4 text-xs leading-5 text-rose-700"><strong>Observaciones de KeepCash:</strong> {submission.observaciones}</div>}
                         {pending && (
                           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
