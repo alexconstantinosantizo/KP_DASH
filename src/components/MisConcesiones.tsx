@@ -131,6 +131,12 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
   const [mensaje, setMensaje] = useState('');
 
   useEffect(() => {
+    if (!mensaje) return;
+    const temporizador = window.setTimeout(() => setMensaje(''), 5000);
+    return () => window.clearTimeout(temporizador);
+  }, [mensaje]);
+
+  useEffect(() => {
     if (!borradorAEditar) return;
     const borrador = leerBorradores().find((item) => item.id === borradorAEditar);
     if (!borrador) return;
@@ -516,7 +522,21 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
         ))}
       </div>
 
-      {mensaje && <div className="rounded-xl border border-[#BDE9DF] bg-[#E8F8F5] px-4 py-3 text-sm font-medium text-[#087F75]">{mensaje}</div>}
+      {mensaje && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed right-4 top-4 z-[100] flex max-w-[min(92vw,440px)] items-start gap-3 rounded-xl border px-4 py-3 text-sm font-semibold shadow-xl backdrop-blur-sm sm:right-6 sm:top-6 ${
+            mensaje.startsWith('No se pudo') || mensaje.startsWith('No se puede')
+              ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-[#351B20] dark:text-red-200'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-[#12332E] dark:text-emerald-200'
+          }`}
+        >
+          <span className="mt-0.5 shrink-0" aria-hidden="true">{mensaje.startsWith('No se pudo') || mensaje.startsWith('No se puede') ? '!' : '✓'}</span>
+          <span>{mensaje}</span>
+          <button type="button" onClick={() => setMensaje('')} aria-label="Cerrar notificación" className="ml-2 shrink-0 rounded-md px-1 text-current opacity-70 transition hover:opacity-100">×</button>
+        </div>
+      )}
       <p className="text-xs leading-5 text-[#94A3B8]">Los borradores y envíos se conservan en el almacenamiento de este navegador. No se sincronizan entre dispositivos ni llegan al equipo KeepCash hasta conectar el backend. Las fórmulas se definirán después de validar sus reglas.</p>
     </div>
   );
