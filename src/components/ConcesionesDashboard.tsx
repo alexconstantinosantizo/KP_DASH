@@ -163,10 +163,21 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [observations, setObservations] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    localStorage.setItem(VENUES_KEY, JSON.stringify(venues));
+    localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
+    localStorage.setItem(PROVIDERS_KEY, JSON.stringify(providers));
+    localStorage.setItem(ASSIGNMENTS_KEY, JSON.stringify(assignments));
+  }, [venues, events, providers, assignments]);
+
+  useEffect(() => {
     const syncSubmissions = () => setSubmissions(readSubmissions());
     syncSubmissions();
     window.addEventListener('storage', syncSubmissions);
-    return () => window.removeEventListener('storage', syncSubmissions);
+    window.addEventListener('keepcash:submissions-updated', syncSubmissions);
+    return () => {
+      window.removeEventListener('storage', syncSubmissions);
+      window.removeEventListener('keepcash:submissions-updated', syncSubmissions);
+    };
   }, []);
 
   const updateSubmissionStatus = (id: string, estado: string) => {
