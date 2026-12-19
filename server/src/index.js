@@ -17,6 +17,7 @@ const pool = configured ? mysql.createPool({
   host: process.env.DB_HOST, port: Number(process.env.DB_PORT || 3306),
   database: process.env.DB_NAME, user: process.env.DB_USER, password: process.env.DB_PASSWORD,
   waitForConnections: true, connectionLimit: 10, queueLimit: 0, charset: 'utf8mb4',
+  ...(process.env.NODE_ENV !== 'production' ? { allowPublicKeyRetrieval: true } : {}),
 }) : null;
 
 const demo = { event: 1, provider: 1, user: 1 };
