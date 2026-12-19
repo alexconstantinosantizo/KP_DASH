@@ -97,8 +97,8 @@ const normalizarConcesiones = (concesiones: Concesion[]): Concesion[] => {
 };
 
 const categorias = ['CERVEZA', 'BEBIDAS', 'ALIMENTOS', 'SNACKS', 'VASOS', 'DRINKS', 'DULCES', 'ICEE', 'SOUVENIR', 'DESTILADO', 'EXTRA', 'VENTA OFFLINE', 'VISA DESCUENTO', 'BOTELLA', 'PAQUETES', 'REGALOS', 'PROMOCION'];
-const limpiarCategoria = (valor: string) => valor.replace(/^\\d+\\s*[-–.]\\s*/, '').trim();
-const tiposProducto = ['1 - ALIMENTOS', '2 - BEBIDAS', '3 - DEFAULT'];
+const limpiarCategoria = (valor: string) => valor.replace(/^\d+\s*[-–.]\s*/, '').trim();
+const tiposProducto = ['ALIMENTOS', 'BEBIDAS', 'DEFAULT'];
 
 const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: string; type?: string }[] = [
   { key: 'nombre', label: 'Nombre', width: '180px' },
