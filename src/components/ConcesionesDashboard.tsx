@@ -48,6 +48,22 @@ type ReviewConcession = { id: number; datos: { zona: string; ubicacion: string; 
 type ReviewSubmission = { id: string; evento: string; estadio: string; concesiones: ReviewConcession[]; estado: string; fecha: string; observaciones?: string; fechaRevision?: string };
 
 const limpiarCategoria = (valor?: string) => (valor || '').replace(/^\d+\s*[-–.]\s*/, '').trim();
+const normalizarClave = (valor?: string) => (valor || '').trim().toLocaleLowerCase('es-MX').replace(/\s+/g, ' ');
+const claveProducto = (producto: ReviewProduct) => normalizarClave(producto.codigoEan) || normalizarClave(producto.nombre);
+const compararEnvio = (submission: ReviewSubmission, previous?: ReviewSubmission) => {
+  const nuevaConcesion = new Set<number>(); const nuevosProductos = new Set<string>(); const preciosCambiados = new Set<string>();
+  if (!previous) return { nuevaConcesion, nuevosProductos, preciosCambiados, primeraEntrega: true };
+  submission.concesiones.forEach((concesion) => {
+    const anterior = previous.concesiones.find((item) => normalizarClave(item.datos.concesion) === normalizarClave(concesion.datos.concesion));
+    if (!anterior) { nuevaConcesion.add(concesion.id); concesion.productos.forEach((p) => nuevosProductos.add(concesion.id + ':' + p.id)); return; }
+    concesion.productos.forEach((producto) => {
+      const previo = anterior.productos.find((p) => claveProducto(p) === claveProducto(producto));
+      const id = concesion.id + ':' + producto.id;
+      if (!previo) nuevosProductos.add(id); else if (Number(previo.precio) !== Number(producto.precio)) preciosCambiados.add(id);
+    });
+  });
+  return { nuevaConcesion, nuevosProductos, preciosCambiados, primeraEntrega: false };
+};
 
 const SUBMISSIONS_KEY = 'keepcash_rk_envios';
 const VENUES_KEY = 'keepcash_admin_estadios';
@@ -663,6 +679,8 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                     <p className="mt-2 text-sm text-slate-500">Cuando RK envíe una captura desde este mismo navegador, aparecerá aquí.</p>
                   </div>
                 ) : submissions.map((submission) => {
+                  const anteriores = submissions.filter((item) => item.evento === submission.evento && new Date(item.fecha).getTime() < new Date(submission.fecha).getTime()).sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+                  const cambios = compararEnvio(submission, anteriores[0]);
                   const pending = submission.estado === 'Pendiente de revisión';
                   const totalProducts = submission.concesiones.reduce((sum, item) => sum + item.productos.length, 0);
                   return (
@@ -673,6 +691,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                           <h3 className="mt-3 text-lg font-semibold text-[#142235]">{submission.evento}</h3>
                           <p className="mt-1 text-xs text-slate-500">{submission.estadio} · RK · Folio {submission.id}</p>
                           <p className="mt-1 text-[10px] text-slate-400">Enviado: {new Date(submission.fecha).toLocaleString('es-MX')}</p>
+                          <div className="mt-3 flex flex-wrap gap-2">{cambios.primeraEntrega ? <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">Primera entrega · sin histórico</span> : <><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">Verde · nuevo producto / concesión</span><span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700">Ámbar · cambio de precio</span></>}</div>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                           <button type="button" onClick={() => exportSubmission(submission)} className="inline-flex items-center gap-2 rounded-xl border border-[#16B8A6]/30 bg-[#E8F8F5] px-4 py-3 text-xs font-bold text-[#13877C] transition hover:bg-[#D8F3ED]"><FileSpreadsheet size={15} /> Descargar Excel (CSV)</button>
@@ -683,13 +702,15 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                       <div className="space-y-4 p-5">
                         {submission.concesiones.map((concession, ci) => (
                           <div key={concession.id} className="overflow-hidden rounded-xl border border-slate-200">
-                            <div className="bg-slate-50 px-4 py-3">
-                              <h4 className="text-sm font-bold text-[#142235]">{concession.datos.concesion || `Concesión ${ci + 1}`}</h4>
+                            <div className={`px-4 py-3 ${cambios.nuevaConcesion.has(concession.id) ? "border-l-4 border-emerald-500 bg-emerald-50" : "bg-slate-50"}`}>
+                              <div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-bold text-[#142235]">{concession.datos.concesion || `Concesión ${ci + 1}`}</h4>{cambios.nuevaConcesion.has(concession.id) && <span className="rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-extrabold text-white">NUEVA CONCESIÓN</span>}</div>
                               <p className="mt-1 text-xs text-slate-500">Zona: {concession.datos.zona} · Ubicación: {concession.datos.ubicacion}</p>
                             </div>
                             <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
                               {concession.productos.map((product) => (
-                                <div key={product.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                                <div key={product.id} className={`rounded-xl border p-4 ${cambios.nuevosProductos.has(concession.id + ":" + product.id) ? "border-emerald-400 bg-emerald-50/70" : cambios.preciosCambiados.has(concession.id + ":" + product.id) ? "border-amber-400 bg-amber-50/70" : "border-slate-200 bg-white"}`}>
+                                  {cambios.nuevosProductos.has(concession.id + ":" + product.id) && <span className="mb-2 inline-flex rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-extrabold text-white">NUEVO PRODUCTO</span>}
+                                  {cambios.preciosCambiados.has(concession.id + ":" + product.id) && <span className="mb-2 inline-flex rounded-full bg-amber-500 px-2 py-1 text-[9px] font-extrabold text-white">PRECIO MODIFICADO</span>}
                                   <div className="flex items-start justify-between gap-2">
                                     <h5 className="text-sm font-bold text-[#142235]">{product.nombre || 'Producto sin nombre'}</h5>
                                     <span className="rounded-lg bg-[#E8F8F5] px-2 py-1 text-xs font-bold text-[#087F75]">${product.precio}</span>
