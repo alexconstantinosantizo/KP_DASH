@@ -163,6 +163,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [assignments, setAssignments] = useState(() => readList(ASSIGNMENTS_KEY, initialAssignments));
   const [submissions, setSubmissions] = useState<ReviewSubmission[]>(readSubmissions);
   const [observations, setObservations] = useState<Record<string, string>>({});
+  const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
 
   useEffect(() => {
     localStorage.setItem(VENUES_KEY, JSON.stringify(venues));
@@ -182,14 +183,14 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
     };
   }, []);
 
-  const deleteEvent = (event: EventItem) => {
-    const linkedAssignments = assignments.filter((item) => item.event === event.name);
-    const message = linkedAssignments.length
-      ? `¿Eliminar "${event.name}"? También se eliminarán sus ${linkedAssignments.length} asignación(es).`
-      : `¿Eliminar el evento "${event.name}"?`;
-    if (!window.confirm(message)) return;
-    setEvents((current) => current.filter((item) => item.id !== event.id));
-    setAssignments((current) => current.filter((item) => item.event !== event.name));
+  const deleteEvent = (event: EventItem) => setEventToDelete(event);
+
+  const confirmDeleteEvent = () => {
+    if (!eventToDelete) return;
+    const eventName = eventToDelete.name;
+    setEvents((current) => current.filter((item) => item.id !== eventToDelete.id));
+    setAssignments((current) => current.filter((item) => item.event !== eventName));
+    setEventToDelete(null);
   };
 
   const updateSubmissionStatus = (id: string, estado: string) => {
@@ -731,6 +732,32 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
           </footer>
         </main>
       </div>
+
+      {eventToDelete && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#101C2C]/65 p-4 backdrop-blur-md" onClick={() => setEventToDelete(null)}>
+          <motion.div initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-[26px] border border-white/70 bg-white shadow-[0_24px_80px_rgba(10,25,40,0.28)]">
+            <div className="bg-gradient-to-br from-[#FFF5F3] via-white to-[#F8FAFC] px-6 pb-5 pt-6">
+              <div className="flex items-start justify-between">
+                <div className="grid h-12 w-12 place-items-center rounded-2xl bg-rose-100 text-rose-600"><Trash2 size={22} /></div>
+                <button type="button" onClick={() => setEventToDelete(null)} className="grid h-9 w-9 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18} /></button>
+              </div>
+              <p className="mt-5 text-[10px] font-extrabold tracking-[.18em] text-rose-500">CONFIRMAR ACCIÓN</p>
+              <h2 className="mt-2 text-xl font-bold text-[#142235]">¿Eliminar este evento?</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-500">Estás por eliminar <strong className="text-[#142235]">{eventToDelete.name}</strong>. Esta acción no se puede deshacer.</p>
+              {assignments.filter((item) => item.event === eventToDelete.name).length > 0 && (
+                <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
+                  <CircleAlert size={17} className="mt-0.5 shrink-0" />
+                  <span>También se eliminarán {assignments.filter((item) => item.event === eventToDelete.name).length} asignación(es) vinculada(s) a este evento.</span>
+                </div>
+              )}
+            </div>
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-white p-5 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setEventToDelete(null)} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50">Cancelar</button>
+              <button type="button" onClick={confirmDeleteEvent} className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-600/20 transition hover:bg-rose-700"><Trash2 size={16} /> Sí, eliminar evento</button>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#101C2C]/55 p-4 backdrop-blur-sm">
