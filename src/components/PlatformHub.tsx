@@ -144,7 +144,7 @@ export const PlatformHub: React.FC<PlatformHubProps> = ({ onSelectPlatform, onLo
           </motion.div>
 
           <div className="mt-9 grid grid-cols-1 gap-5 xl:grid-cols-2">
-            {platforms.map((platform, index) => {
+            {[...platforms].sort((a, b) => Number(a.disabled) - Number(b.disabled)).map((platform, index) => {
               const Icon = platform.icon;
               return (
                 <motion.button key={platform.id} type="button" onClick={() => { if (!platform.disabled) onSelectPlatform(platform.id); }} disabled={platform.disabled}
