@@ -708,9 +708,13 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                         ))}
                         {submission.observaciones && <div className="rounded-xl bg-rose-50 p-4 text-xs leading-5 text-rose-700"><strong>Observaciones de KeepCash:</strong> {submission.observaciones}</div>}
                         {pending && (
-                          <div className="flex justify-end">
-                            <button type="button" onClick={() => updateSubmissionStatus(submission.id, 'Corrección solicitada')} className="rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50">Devolver a RK</button>
-                            <button type="button" onClick={() => updateSubmissionStatus(submission.id, 'Aprobado')} className="ml-2 inline-flex items-center gap-2 rounded-xl bg-[#087F75] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#066A62]"><Check size={15} /> Aprobar envío</button>
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <label className="block text-xs font-bold text-slate-600">Observaciones para RK (opcional)</label>
+                            <textarea value={observations[submission.id] || ''} onChange={(e) => setObservations((old) => ({ ...old, [submission.id]: e.target.value }))} rows={3} placeholder="Si lo deseas, indica qué dato debe corregir el proveedor..." className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#16B8A6]" />
+                            <div className="mt-3 flex flex-wrap justify-end gap-2">
+                              <button type="button" onClick={() => updateSubmissionStatus(submission.id, 'Corrección solicitada')} className="rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50">Devolver a RK</button>
+                              <button type="button" onClick={() => updateSubmissionStatus(submission.id, 'Aprobado')} className="inline-flex items-center gap-2 rounded-xl bg-[#087F75] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#066A62]"><Check size={15} /> Aprobar envío</button>
+                            </div>
                           </div>
                         )}
                         <p className="text-[10px] text-slate-400">La decisión se guarda en este navegador. Para comunicarla a RK en otro equipo se requiere el backend.</p>
