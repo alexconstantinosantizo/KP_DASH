@@ -10,6 +10,8 @@ type RegistroEnvio = {
   concesiones: ConcesionEnvio[];
   estado: string;
   fecha: string;
+  observaciones?: string;
+  fechaRevision?: string;
 };
 
 const STORAGE_KEY = 'keepcash_rk_envios';
