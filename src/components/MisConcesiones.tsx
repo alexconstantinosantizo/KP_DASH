@@ -89,7 +89,7 @@ const normalizarConcesiones = (concesiones: Concesion[]): Concesion[] => {
       let idProducto = Number(producto.id) || siguienteIdProducto++;
       if (idsProducto.has(idProducto)) idProducto = siguienteIdProducto++;
       idsProducto.add(idProducto);
-      return { ...producto, id: idProducto };
+      return { ...producto, id: idProducto, categoria: limpiarCategoria(producto.categoria || '') };
     });
 
     return { ...item, id: idConcesion, datos: { ...item.datos }, productos };
