@@ -12,14 +12,9 @@ import {
   Save,
   UserRound,
   Bell,
-  Search,
   ChevronRight,
   LogOut,
-  Plus,
-  ClipboardList,
   Clock3,
-  CheckCircle2,
-  AlertCircle,
 } from 'lucide-react';
 
 type ProveedorDashboardProps = {
