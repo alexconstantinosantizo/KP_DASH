@@ -348,48 +348,37 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
               <button type="button" onClick={() => agregarProducto(item.id)} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#087F75] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#066A62] sm:self-auto"><Plus size={16} /> Agregar producto</button>
             </div>
 
-            <div className="max-w-full overflow-x-auto">
-              <table className="w-full min-w-[1700px] border-collapse text-left">
-                <thead><tr className="bg-[#F3F7F8]">
-                  <th className="border-y border-r border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">#</th>
-                  {camposProducto.map((campo) => <th key={campo.key} style={{ minWidth: campo.width }} className="border-y border-r border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">{campo.key === 'factor' ? <span className="inline-flex items-center gap-1.5">Factor <span title="El factor indica cuántas unidades individuales se necesitan para formar o entregar un producto. Ejemplo: si un refresco de 710 ml se prepara con dos envases de 355 ml, captura factor 2." aria-label="Ayuda sobre factor" className="inline-grid h-4 w-4 cursor-help place-items-center rounded-full border border-[#94A3B8] text-[10px] font-bold text-[#64748B]">?</span></span> : campo.label}</th>)}
-                  <th className="border-y border-[#E1E8EC] px-3 py-3 text-xs font-bold text-[#64748B]">Acción</th>
-                </tr></thead>
-                <tbody>
-                  {item.productos.map((producto, productoIndex) => (
-                    <tr key={producto.id} className="group transition hover:bg-[#F8FCFB]">
-                      <td className="border-b border-r border-[#E8EDF0] px-3 py-2 text-xs font-semibold text-[#94A3B8]">{productoIndex + 1}</td>
-                      {camposProducto.map((campo) => (
-                        <td key={campo.key} className="border-b border-r border-[#E8EDF0] p-1.5">
-                          {campo.key === 'categoria' ? (
-                            <select value={producto.categoria || ''} onChange={(e) => actualizarProducto(item.id, producto.id, 'categoria', e.target.value)} className="w-full rounded-md bg-transparent px-2 py-2 text-xs text-[#173B55] outline-none focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40">
-                              <option value="">Seleccionar...</option>
-                              {categorias.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
-                            </select>
-                          ) : campo.key === 'tipoProducto' ? (
-                            <select value={producto[campo.key] || ''} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} className="w-full rounded-md bg-transparent px-2 py-2 text-xs text-[#173B55] outline-none focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40">
-                              <option value="">Seleccionar...</option>
-                              {tiposProducto.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
-                            </select>
-                          ) : campo.key === 'descripcion' ? (
-                            <input type="text" value={producto.descripcion} readOnly placeholder="Se genera automáticamente" className="w-full cursor-not-allowed rounded-md bg-[#F3F5F7] px-2 py-2 text-sm text-[#64748B] outline-none" />
-                          ) : campo.key === 'precioOriginal' ? (
-                            <input type="number" value={producto.precioOriginal} readOnly placeholder="Se llena con el precio" className="w-full cursor-not-allowed rounded-md bg-[#F3F5F7] px-2 py-2 text-sm text-[#64748B] outline-none" />
-                          ) : campo.key === 'nombre' ? (
-                            <div className="flex min-w-0 items-center gap-1">
-                              <input type="text" value={producto.nombre} onChange={(e) => actualizarProducto(item.id, producto.id, 'nombre', e.target.value)} placeholder="Nombre del producto" className="min-w-0 flex-1 rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40" />
-                              {item.datos.concesion.trim() && producto.nombre.trim() && <span className="shrink-0 whitespace-nowrap text-xs text-[#64748B]">({item.datos.concesion.trim()})</span>}
-                            </div>
-                          ) : (
-                            <input type={campo.type ?? 'text'} min={campo.key === 'factor' ? '0.01' : campo.type === 'number' ? '0' : undefined} step={campo.type === 'number' ? '0.01' : undefined} value={producto[campo.key] ?? ''} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} placeholder={campo.key === 'codigoEan' ? 'Opcional' : '—'} className="w-full rounded-md bg-transparent px-2 py-2 text-sm text-[#173B55] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#16B8A6]/40" />
-                          )}
-                        </td>
-                      ))}
-                      <td className="border-b border-[#E8EDF0] px-3 py-2"><button type="button" onClick={() => eliminarProducto(item.id, producto.id)} title="Eliminar producto" className="rounded-lg p-2 text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600"><Trash2 size={16} /></button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="grid gap-4 p-5 pt-0 sm:grid-cols-2 2xl:grid-cols-3">
+              {item.productos.map((producto, productoIndex) => (
+                <article key={producto.id} className="rounded-xl border border-[#DCE3E8] bg-[#FCFDFD] p-4">
+                  <div className="mb-4 flex items-center justify-between">
+                    <div><p className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">Producto {productoIndex + 1}</p><h4 className="mt-1 font-bold text-[#173B55]">{producto.nombre || 'Nuevo producto'}</h4></div>
+                    <button type="button" onClick={() => eliminarProducto(item.id, producto.id)} title="Eliminar producto" className="rounded-lg p-2 text-[#94A3B8] transition hover:bg-red-50 hover:text-red-600"><Trash2 size={16} /></button>
+                  </div>
+                  <div className="grid gap-3">
+                    {camposProducto.map((campo) => (
+                      <label key={campo.key} className="block min-w-0">
+                        <span className="mb-1.5 block text-[11px] font-bold text-[#64748B]">{campo.key === 'factor' ? 'Factor (unidades por producto)' : campo.label}</span>
+                        {campo.key === 'categoria' ? (
+                          <select value={producto.categoria || ''} onChange={(e) => actualizarProducto(item.id, producto.id, 'categoria', e.target.value)} className="w-full rounded-lg border border-[#DCE3E8] bg-white px-3 py-2.5 text-sm text-[#173B55] outline-none focus:border-[#16B8A6]">
+                            <option value="">Seleccionar categoría...</option>{categorias.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
+                          </select>
+                        ) : campo.key === 'tipoProducto' ? (
+                          <select value={producto.tipoProducto || ''} onChange={(e) => actualizarProducto(item.id, producto.id, 'tipoProducto', e.target.value)} className="w-full rounded-lg border border-[#DCE3E8] bg-white px-3 py-2.5 text-sm text-[#173B55] outline-none focus:border-[#16B8A6]">
+                            <option value="">Seleccionar tipo...</option>{tiposProducto.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
+                          </select>
+                        ) : campo.key === 'descripcion' ? (
+                          <input value={producto.descripcion} readOnly placeholder="Se genera automáticamente" className="w-full cursor-not-allowed rounded-lg border border-[#E5E9ED] bg-[#F3F5F7] px-3 py-2.5 text-sm text-[#64748B]" />
+                        ) : campo.key === 'precioOriginal' ? (
+                          <input type="number" value={producto.precioOriginal} readOnly placeholder="Se llena con el precio" className="w-full cursor-not-allowed rounded-lg border border-[#E5E9ED] bg-[#F3F5F7] px-3 py-2.5 text-sm text-[#64748B]" />
+                        ) : (
+                          <input type={campo.type ?? 'text'} min={campo.key === 'factor' ? '0.01' : campo.type === 'number' ? '0' : undefined} step={campo.type === 'number' ? '0.01' : undefined} value={producto[campo.key] ?? ''} onChange={(e) => actualizarProducto(item.id, producto.id, campo.key, e.target.value)} placeholder={campo.key === 'codigoEan' ? 'Opcional' : campo.key === 'nombre' ? 'Nombre del producto' : '—'} className="w-full rounded-lg border border-[#DCE3E8] bg-white px-3 py-2.5 text-sm text-[#173B55] outline-none focus:border-[#16B8A6]" />
+                        )}
+                      </label>
+                    ))}
+                  </div>
+                </article>
+              ))}
             </div>
             <div className="border-t border-[#E7EDF0] bg-[#FAFCFC] px-5 py-3 text-xs text-[#64748B]">Los campos siguen la plantilla Venue 6. Todos son obligatorios excepto Código EAN; el factor debe ser mayor a cero. Los datos de zona, ubicación y concesión aplican a todos los productos de este bloque.</div>
           </section>
