@@ -702,13 +702,13 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
                       <div className="space-y-4 p-5">
                         {submission.concesiones.map((concession, ci) => (
                           <div key={concession.id} className="overflow-hidden rounded-xl border border-slate-200">
-                            <div className={`px-4 py-3 ${cambios.nuevaConcesion.has(concession.id) ? "border-l-4 border-emerald-500 bg-emerald-50" : "bg-slate-50"}`}>
+                            <div className={`kc-review-concession px-4 py-3 ${cambios.nuevaConcesion.has(concession.id) ? "is-new border-l-4 border-emerald-500 bg-emerald-50" : "bg-slate-50"}`}>
                               <div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-bold text-[#142235]">{concession.datos.concesion || `Concesión ${ci + 1}`}</h4>{cambios.nuevaConcesion.has(concession.id) && <span className="rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-extrabold text-white">NUEVA CONCESIÓN</span>}</div>
                               <p className="mt-1 text-xs text-slate-500">Zona: {concession.datos.zona} · Ubicación: {concession.datos.ubicacion}</p>
                             </div>
                             <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
                               {concession.productos.map((product) => (
-                                <div key={product.id} className={`rounded-xl border p-4 ${cambios.nuevosProductos.has(concession.id + ":" + product.id) ? "border-emerald-400 bg-emerald-50/70" : cambios.preciosCambiados.has(concession.id + ":" + product.id) ? "border-amber-400 bg-amber-50/70" : "border-slate-200 bg-white"}`}>
+                                <div key={product.id} className={`kc-review-product rounded-xl border p-4 ${cambios.nuevosProductos.has(concession.id + ":" + product.id) ? "is-new border-emerald-400 bg-emerald-50/70" : cambios.preciosCambiados.has(concession.id + ":" + product.id) ? "is-price-changed border-amber-400 bg-amber-50/70" : "border-slate-200 bg-white"}`}>
                                   {cambios.nuevosProductos.has(concession.id + ":" + product.id) && <span className="mb-2 inline-flex rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-extrabold text-white">NUEVO PRODUCTO</span>}
                                   {cambios.preciosCambiados.has(concession.id + ":" + product.id) && <span className="mb-2 inline-flex rounded-full bg-amber-500 px-2 py-1 text-[9px] font-extrabold text-white">PRECIO MODIFICADO</span>}
                                   <div className="flex items-start justify-between gap-2">
