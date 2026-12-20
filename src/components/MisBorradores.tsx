@@ -5,14 +5,15 @@ type Producto = { id: number; nombre: string };
 type Concesion = { id: number; datos: { concesion: string }; productos: Producto[] };
 type Borrador = { id: string; nombre: string; evento: string; concesiones: Concesion[]; actualizado: string };
 
-const BORRADORES_KEY = 'keepcash_rk_borradores';
-const BORRADOR_KEY = 'keepcash_rk_borrador';
+const storageKey = (base: string, email: string) => email.toLowerCase() === 'proveedores.rk@keepcash.com' ? base : `${base}_${encodeURIComponent(email.toLowerCase())}`;
+const BORRADORES_BASE = 'keepcash_rk_borradores';
+const BORRADOR_BASE = 'keepcash_rk_borrador';
 
-const leerBorradores = (): Borrador[] => {
+const leerBorradores = (email: string): Borrador[] => {
   try {
-    const lista = JSON.parse(localStorage.getItem(BORRADORES_KEY) || '[]') as Borrador[];
+    const lista = JSON.parse(localStorage.getItem(storageKey(BORRADORES_BASE,email)) || '[]') as Borrador[];
     if (lista.length) return lista;
-    const anterior = JSON.parse(localStorage.getItem(BORRADOR_KEY) || 'null') as { evento?: string; concesiones?: Concesion[]; actualizado?: string } | null;
+    const anterior = JSON.parse(localStorage.getItem(storageKey(BORRADOR_BASE,email)) || 'null') as { evento?: string; concesiones?: Concesion[]; actualizado?: string } | null;
     if (!anterior?.concesiones?.length) return [];
     return [{
       id: 'borrador-anterior',
@@ -26,12 +27,12 @@ const leerBorradores = (): Borrador[] => {
   }
 };
 
-export function MisBorradores({ onEditar }: { onEditar: (id: string) => void }) {
-  const [borradores, setBorradores] = useState<Borrador[]>(leerBorradores);
+export function MisBorradores({ onEditar, providerEmail }: { onEditar: (id: string) => void; providerEmail: string }) {
+  const [borradores, setBorradores] = useState<Borrador[]>(() => leerBorradores(providerEmail));
 
   const eliminar = (id: string) => {
     const actualizados = borradores.filter((item) => item.id !== id);
-    localStorage.setItem(BORRADORES_KEY, JSON.stringify(actualizados));
+    localStorage.setItem(storageKey(BORRADORES_BASE,providerEmail), JSON.stringify(actualizados));
     setBorradores(actualizados);
   };
 
