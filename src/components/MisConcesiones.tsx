@@ -107,11 +107,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
   const [productosExpandidos, setProductosExpandidos] = useState<string[]>([]);
   const [eventosAsignados, setEventosAsignados] = useState<EventoAsignado[]>([]);
   const [eventosCargando, setEventosCargando] = useState(true);
-  const [evento, setEvento] = useState(() => {
-    const guardado = leerBorrador()?.evento;
-    const disponibles = leerEventosAsignados();
-    return disponibles.some((item) => item.name === guardado) ? guardado! : disponibles[0]?.name ?? '';
-  });
+  const [evento, setEvento] = useState(() => leerBorrador()?.evento || '');
   const [borradores, setBorradores] = useState<Borrador[]>(() => leerBorradores());
   const [borradorActivoId, setBorradorActivoId] = useState<string | null>(null);
   const [nombreBorrador, setNombreBorrador] = useState('');
