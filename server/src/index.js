@@ -76,6 +76,41 @@ app.post('/api/auth/logout',async(req,res)=>{
  try{const token=req.cookies?.[COOKIE];if(token)await pool.query('DELETE FROM auth_sessions WHERE token_hash=?',[tokenHash(token)]);res.clearCookie(COOKIE,{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',path:'/'});res.json({ok:true});}
  catch{res.status(500).json({error:'No se pudo cerrar sesión.'});}
 });
+
+app.get('/api/admin/catalogs',requireAuth,requireRole('keepcash_admin'),async(_req,res)=>{
+ try{
+  const [venues]=await pool.query("SELECT id,name,city,IF(status='active','Activo','Inactivo') status FROM venues ORDER BY name");
+  const [events]=await pool.query("SELECT e.id,e.name,v.name venue,DATE_FORMAT(e.event_date,'%Y-%m-%d') date,CASE e.status WHEN 'ready' THEN 'En preparación' WHEN 'closed' THEN 'Cerrado' WHEN 'cancelled' THEN 'Cancelado' ELSE 'Borrador' END status FROM events e JOIN venues v ON v.id=e.venue_id ORDER BY e.event_date DESC,e.id DESC");
+  const [providers]=await pool.query("SELECT id,name,contact_name contact,email,IF(status='active','Activo','Inactivo') status FROM providers ORDER BY name");
+  const [assignments]=await pool.query("SELECT a.id,e.name event,p.name provider,IF(a.status='assigned','Asignado','Inactivo') status FROM event_assignments a JOIN events e ON e.id=a.event_id JOIN providers p ON p.id=a.provider_id ORDER BY a.id DESC");
+  res.json({venues,events,providers,assignments});
+ }catch(error){res.status(500).json({error:'No se pudieron cargar los catálogos.'});}
+});
+app.post('/api/admin/venues',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
+ const name=String(req.body?.name||'').trim(),city=String(req.body?.city||'').trim();
+ if(!name||!city)return res.status(400).json({error:'Nombre y ciudad son obligatorios.'});
+ try{const [r]=await pool.query("INSERT INTO venues(name,city,status) VALUES(?,?,'active')",[name,city]);res.status(201).json({id:r.insertId,name,city,status:'Activo'});}
+ catch(error){res.status(400).json({error:'No se pudo guardar el estadio. Verifica que no exista ya.'});}
+});
+app.post('/api/admin/events',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
+ const name=String(req.body?.name||'').trim(),date=String(req.body?.date||''),venueId=Number(req.body?.venueId);
+ if(!name||!date||!Number.isInteger(venueId)||venueId<1)return res.status(400).json({error:'Nombre, estadio y fecha son obligatorios.'});
+ try{const [r]=await pool.query("INSERT INTO events(venue_id,name,event_date,status) VALUES(?,?,?,'draft')",[venueId,name,date]);const [[v]]=await pool.query('SELECT name FROM venues WHERE id=?',[venueId]);res.status(201).json({id:r.insertId,name,venue:v.name,date,status:'Borrador'});}
+ catch(error){res.status(400).json({error:'No se pudo guardar el evento. Verifica el estadio y la fecha.'});}
+});
+app.post('/api/admin/providers',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
+ const name=String(req.body?.name||'').trim(),contact=String(req.body?.contact||'').trim(),email=String(req.body?.email||'').trim().toLowerCase();
+ if(!name||!contact||!email)return res.status(400).json({error:'Empresa, contacto y correo son obligatorios.'});
+ try{const [r]=await pool.query("INSERT INTO providers(name,contact_name,email,status) VALUES(?,?,?,'active')",[name,contact,email]);res.status(201).json({id:r.insertId,name,contact,email,status:'Activo'});}
+ catch(error){res.status(400).json({error:'No se pudo guardar el proveedor. Verifica que el correo no esté registrado.'});}
+});
+app.post('/api/admin/assignments',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
+ const eventId=Number(req.body?.eventId),providerId=Number(req.body?.providerId);
+ if(!Number.isInteger(eventId)||eventId<1||!Number.isInteger(providerId)||providerId<1)return res.status(400).json({error:'Selecciona un evento y un proveedor.'});
+ try{await pool.query("INSERT INTO event_assignments(event_id,provider_id,status) VALUES(?,?,'assigned')",[eventId,providerId]);const [[row]]=await pool.query('SELECT a.id,e.name event,p.name provider FROM event_assignments a JOIN events e ON e.id=a.event_id JOIN providers p ON p.id=a.provider_id WHERE a.event_id=? AND a.provider_id=?',[eventId,providerId]);res.status(201).json({...row,status:'Asignado'});}
+ catch(error){res.status(400).json({error:'No se pudo guardar la asignación. Puede que ya exista.'});}
+});
+
 app.get('/api/submissions',requireAuth,async(req,res)=>{
  try{
   const [rows]=req.user.role==='keepcash_admin'?await pool.query('SELECT id FROM submissions ORDER BY submitted_at DESC'):await pool.query('SELECT id FROM submissions WHERE provider_id=? ORDER BY submitted_at DESC',[req.user.provider_id]);
