@@ -96,6 +96,25 @@ app.post('/api/admin/venues',requireAuth,requireRole('keepcash_admin'),async(req
  try{const [r]=await pool.query("INSERT INTO venues(name,city,status) VALUES(?,?,'active')",[name,city]);res.status(201).json({id:r.insertId,name,city,status:'Activo'});}
  catch(error){res.status(400).json({error:'No se pudo guardar el estadio. Verifica que no exista ya.'});}
 });
+app.patch('/api/admin/venues/:id',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
+ const id=Number(req.params.id),name=String(req.body?.name||'').trim(),city=String(req.body?.city||'').trim();
+ if(!Number.isInteger(id)||id<1||!name||!city)return res.status(400).json({error:'ID, nombre y ciudad son obligatorios.'});
+ try{
+  const [result]=await pool.query("UPDATE venues SET name=?,city=? WHERE id=?",[name,city,id]);
+  if(!result.affectedRows)return res.status(404).json({error:'No se encontró el estadio.'});
+  const [[row]]=await pool.query("SELECT id,name,city,IF(status='active','Activo','Inactivo') status FROM venues WHERE id=?",[id]);
+  res.json(row);
+ }catch{res.status(400).json({error:'No se pudo actualizar el estadio.'});}
+});
+app.delete('/api/admin/venues/:id',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
+ const id=Number(req.params.id);
+ if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'ID de estadio inválido.'});
+ try{
+  const [result]=await pool.query("UPDATE venues SET status='inactive' WHERE id=?",[id]);
+  if(!result.affectedRows)return res.status(404).json({error:'No se encontró el estadio.'});
+  res.json({ok:true,status:'Inactivo'});
+ }catch{res.status(500).json({error:'No se pudo desactivar el estadio.'});}
+});
 app.post('/api/admin/events',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
  const name=String(req.body?.name||'').trim(),date=String(req.body?.date||''),venueId=Number(req.body?.venueId);
  if(!name||!date||!Number.isInteger(venueId)||venueId<1)return res.status(400).json({error:'Nombre, estadio y fecha son obligatorios.'});
