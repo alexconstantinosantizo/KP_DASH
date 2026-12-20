@@ -76,6 +76,8 @@ export function ProveedorDashboard({
   };
 
   useEffect(() => { void loadEvents(); void loadNotifications(); }, []);
+  useEffect(() => { const timer=window.setInterval(()=>{void loadNotifications();},15000);return()=>window.clearInterval(timer); }, []);
+
 
   const pageTitles: Record<Section, string> = {
     inicio: 'Resumen general',
@@ -152,10 +154,23 @@ export function ProveedorDashboard({
           </div>
 
           <div className="flex items-center gap-3">
-            <button className="relative rounded-xl border border-[#E8ECEF] p-3 text-[#52616D]">
-              <Bell size={18} />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#16B8A6]" />
-            </button>
+            <div className="relative">
+              <button type="button" aria-label="Notificaciones" aria-expanded={notificationsOpen} onClick={()=>{setNotificationsOpen(open=>!open);void loadNotifications();}} className="relative rounded-xl border border-[#E8ECEF] p-3 text-[#52616D] hover:bg-[#F3F5F7]">
+                <Bell size={18}/>
+                {unreadCount>0&&<span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{unreadCount>99?'99+':unreadCount}</span>}
+              </button>
+              {notificationsOpen&&<div className="absolute right-0 z-50 mt-3 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#E5E9ED] bg-white text-[#101C2C] shadow-xl">
+                <div className="flex items-center justify-between border-b border-[#E5E9ED] p-4">
+                  <div><p className="font-bold">Notificaciones</p><p className="text-xs text-[#7C8995]">{unreadCount} sin leer</p></div>
+                  <button type="button" onClick={()=>void markNotificationsRead()} disabled={unreadCount===0} className="text-xs font-semibold text-[#087F75] disabled:opacity-40">Marcar todas como leídas</button>
+                </div>
+                <div className="max-h-80 overflow-y-auto">
+                  {notificationsError?<p className="p-4 text-sm text-rose-700">{notificationsError}</p>:notifications.length===0?<p className="p-5 text-center text-sm text-[#7C8995]">Todavía no tienes notificaciones.</p>:notifications.map(item=><div key={item.id} className={`border-b border-[#EEF1F3] p-4 ${item.is_read?'bg-white':'bg-[#EFFAF8]'}`}>
+                    <div className="flex items-start gap-2"><span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${item.is_read?'bg-transparent':'bg-[#16B8A6]'}`}/><div><p className="text-sm font-bold">{item.title}</p><p className="mt-1 text-xs leading-5 text-[#64748B]">{item.message}</p><p className="mt-2 text-[10px] text-[#94A3B8]">{new Date(item.created_at).toLocaleString('es-MX')}</p></div></div>
+                  </div>)}
+                </div>
+              </div>}
+            </div>
             <div className="flex items-center gap-3 rounded-xl bg-[#F3F5F7] px-3 py-2">
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#173B55] font-bold text-white">
                 RK
