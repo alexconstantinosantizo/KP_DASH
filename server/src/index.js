@@ -33,7 +33,7 @@ function requireRole(...roles){return(req,res,next)=>roles.includes(req.user?.ro
 async function requireAuth(req,res,next){
  try{
   const token=req.cookies?.[COOKIE];if(!token)return res.status(401).json({error:'Inicia sesión para continuar.'});
-  const [rows]=await pool.query(`SELECT u.id,u.provider_id,u.full_name,u.email,u.role FROM auth_sessions a JOIN users u ON u.id=a.user_id WHERE a.token_hash=? AND a.expires_at>NOW() AND u.is_active=TRUE LIMIT 1`,[tokenHash(token)]);
+  const [rows]=await pool.query(`SELECT u.id,u.provider_id,u.full_name,u.email,u.role,p.name provider_name FROM auth_sessions a JOIN users u ON u.id=a.user_id LEFT JOIN providers p ON p.id=u.provider_id WHERE a.token_hash=? AND a.expires_at>NOW() AND u.is_active=TRUE LIMIT 1`,[tokenHash(token)]);
   if(!rows.length)return res.status(401).json({error:'La sesión expiró. Inicia sesión nuevamente.'});
   req.user=rows[0];next();
  }catch{res.status(500).json({error:'No se pudo validar la sesión.'});}
@@ -59,7 +59,7 @@ app.post('/api/auth/login',async(req,res)=>{
  try{
   const email=String(req.body?.email||'').trim().toLowerCase(),password=String(req.body?.password||'');
   if(!email||!password)return res.status(400).json({error:'Correo y contraseña son obligatorios.'});
-  const [rows]=await pool.query('SELECT id,provider_id,full_name,email,password_hash,role FROM users WHERE email=? AND is_active=TRUE LIMIT 1',[email]);
+  const [rows]=await pool.query('SELECT u.id,u.provider_id,u.full_name,u.email,u.password_hash,u.role,p.name provider_name FROM users u LEFT JOIN providers p ON p.id=u.provider_id WHERE u.email=? AND u.is_active=TRUE LIMIT 1',[email]);
   if(!rows.length||!verifyPassword(password,rows[0].password_hash))return res.status(401).json({error:'Correo o contraseña incorrectos.'});
   const token=crypto.randomBytes(32).toString('hex'),maxAge=86400000;
   await pool.query('INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES(?,?,DATE_ADD(NOW(),INTERVAL 1 DAY))',[tokenHash(token),rows[0].id]);
