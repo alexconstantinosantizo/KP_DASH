@@ -255,9 +255,9 @@ export function ProveedorDashboard({
             </section>
           )}
 
-          {section === 'concesiones' && <MisConcesiones borradorAEditar={borradorAEditar} />}
+          {section === 'concesiones' && <MisConcesiones borradorAEditar={borradorAEditar} providerEmail={user.email} />}
 
-          {section === 'borradores' && <MisBorradores onEditar={(id) => { setBorradorAEditar(id); setSection('concesiones'); }} />}
+          {section === 'borradores' && <MisBorradores providerEmail={user.email} onEditar={(id) => { setBorradorAEditar(id); setSection('concesiones'); }} />}
 
           {section === 'envios' && <MisEnvios />}
 
