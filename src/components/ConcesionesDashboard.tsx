@@ -174,16 +174,28 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState(false);
-  const [venues, setVenues] = useState(() => readList(VENUES_KEY, initialVenues));
-  const [events, setEvents] = useState(() => readList(EVENTS_KEY, initialEvents));
-  const [providers, setProviders] = useState(() => readList(PROVIDERS_KEY, initialProviders));
-  const [assignments, setAssignments] = useState(() => readList(ASSIGNMENTS_KEY, initialAssignments));
+  const [venues, setVenues] = useState<Venue[]>(initialVenues);
+  const [events, setEvents] = useState<EventItem[]>(initialEvents);
+  const [providers, setProviders] = useState<Provider[]>(initialProviders);
+  const [assignments, setAssignments] = useState<Assignment[]>(initialAssignments);
   const [submissions, setSubmissions] = useState<ReviewSubmission[]>(readSubmissions);
   const [observations, setObservations] = useState<Record<string, string>>({});
   const [expandedConcessions, setExpandedConcessions] = useState<Record<string, boolean>>({});
   const [concessionSearch, setConcessionSearch] = useState('');
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
   const [submissionToReturn, setSubmissionToReturn] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active=true;
+    const syncCatalogs=async()=>{
+      try {
+        const data=await apiRequest<{venues:Venue[];events:EventItem[];providers:Provider[];assignments:Assignment[]}>('/api/admin/catalogs');
+        if(active){setVenues(data.venues);setEvents(data.events);setProviders(data.providers);setAssignments(data.assignments);}
+      } catch(error) { console.error('No se pudieron cargar los catálogos',error); }
+    };
+    void syncCatalogs();
+    return ()=>{active=false;};
+  }, []);
 
   useEffect(() => {
     let active=true;
@@ -256,63 +268,29 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
     setModal(true);
   };
 
-  const saveRecord = () => {
-    if (section === 'estadios' && form.name.trim() && form.city.trim()) {
-      setVenues(old => [
-        ...old,
-        { id: Date.now(), name: form.name, city: form.city, status: 'Activo' },
-      ]);
-    }
-
-    if (section === 'eventos' && form.name.trim() && form.date) {
-      setEvents(old => [
-        ...old,
-        {
-          id: Date.now(),
-          name: form.name,
-          venue: form.venue,
-          date: form.date,
-          status: 'Borrador',
-        },
-      ]);
-    }
-
-    if (
-      section === 'proveedores' &&
-      form.name.trim() &&
-      form.contact.trim() &&
-      form.email.trim()
-    ) {
-      setProviders(old => [
-        ...old,
-        {
-          id: Date.now(),
-          name: form.name,
-          contact: form.contact,
-          email: form.email,
-          status: 'Activo',
-        },
-      ]);
-    }
-
-    if (section === 'asignaciones' && form.event && form.provider) {
-      const exists = assignments.some(
-        item => item.event === form.event && item.provider === form.provider
-      );
-      if (!exists) {
-        setAssignments(old => [
-          ...old,
-          {
-            id: Date.now(),
-            event: form.event,
-            provider: form.provider,
-            status: 'Asignado',
-          },
-        ]);
+  const saveRecord = async () => {
+    try {
+      if (section === 'estadios') {
+        const item=await apiRequest<Venue>('/api/admin/venues',{method:'POST',body:JSON.stringify({name:form.name,city:form.city})});
+        setVenues(old=>[...old,item]);
+      } else if (section === 'eventos') {
+        const venue=venues.find(item=>item.name===form.venue);
+        if(!venue) throw new Error('Selecciona un estadio válido.');
+        const item=await apiRequest<EventItem>('/api/admin/events',{method:'POST',body:JSON.stringify({name:form.name,date:form.date,venueId:venue.id})});
+        setEvents(old=>[...old,item]);
+      } else if (section === 'proveedores') {
+        const item=await apiRequest<Provider>('/api/admin/providers',{method:'POST',body:JSON.stringify({name:form.name,contact:form.contact,email:form.email})});
+        setProviders(old=>[...old,item]);
+      } else if (section === 'asignaciones') {
+        const event=events.find(item=>item.name===form.event),provider=providers.find(item=>item.name===form.provider);
+        if(!event||!provider) throw new Error('Selecciona un evento y proveedor válidos.');
+        const item=await apiRequest<Assignment>('/api/admin/assignments',{method:'POST',body:JSON.stringify({eventId:event.id,providerId:provider.id})});
+        setAssignments(old=>[item,...old]);
       }
+      setModal(false);
+    } catch(error) {
+      window.alert(error instanceof Error?error.message:'No se pudo guardar el registro.');
     }
-
-    setModal(false);
   };
 
   const pageTitle = {
