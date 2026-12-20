@@ -156,8 +156,9 @@ app.get('/api/provider/events',requireAuth,providerContext,async(req,res)=>{
 });
 app.get('/api/submissions',requireAuth,async(req,res)=>{
  try{
-  const [rows]=req.user.role==='keepcash_admin'?await pool.query('SELECT id FROM submissions ORDER BY submitted_at DESC'):await pool.query('SELECT id FROM submissions WHERE provider_id=? ORDER BY submitted_at DESC',[req.user.provider_id]);
-  const items=[];for(const row of rows){const item=await loadSubmission(row.id,req.user.role==='provider_user'?req.user.provider_id:null);if(item)items.push(item);}res.json(items);
+  const selectedProviderId=req.user.role==='provider_user'?req.user.provider_id:Number(req.get('x-keepcash-provider-id'))||null;
+  const [rows]=selectedProviderId?await pool.query('SELECT id FROM submissions WHERE provider_id=? ORDER BY submitted_at DESC',[selectedProviderId]):await pool.query('SELECT id FROM submissions ORDER BY submitted_at DESC');
+  const items=[];for(const row of rows){const item=await loadSubmission(row.id,selectedProviderId);if(item)items.push(item);}res.json(items);
  }catch{res.status(500).json({error:'Could not load submissions'});}
 });
 app.post('/api/submissions',requireAuth,providerContext,async(req,res)=>{
