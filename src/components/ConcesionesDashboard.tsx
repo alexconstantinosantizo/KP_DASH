@@ -37,6 +37,7 @@ type Provider = {
   email: string;
   status: string;
 };
+type ProviderAccount = { id:number; name:string; email:string; status:string; provider_id:number; provider:string };
 type Assignment = {
   id: number;
   event: string;
@@ -142,6 +143,11 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [venues, setVenues] = useState<Venue[]>(initialVenues);
   const [events, setEvents] = useState<EventItem[]>(initialEvents);
   const [providers, setProviders] = useState<Provider[]>(initialProviders);
+  const [providerAccounts,setProviderAccounts]=useState<ProviderAccount[]>([]);
+  const [accountForm,setAccountForm]=useState({providerId:'',name:'',email:'',password:''});
+  const [accountSaving,setAccountSaving]=useState(false);
+  const [passwordForm,setPasswordForm]=useState({id:0,password:''});
+  const [visiblePassword,setVisiblePassword]=useState('');
   const [assignments, setAssignments] = useState<Assignment[]>(initialAssignments);
   const [submissions, setSubmissions] = useState<ReviewSubmission[]>([]);
   const [observations, setObservations] = useState<Record<string, string>>({});
@@ -232,6 +238,11 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
     });
     setModal(true);
   };
+
+  useEffect(()=>{let active=true;apiRequest<ProviderAccount[]>('/api/admin/provider-accounts').then(data=>{if(active)setProviderAccounts(data);}).catch(error=>console.error('No se pudieron cargar cuentas',error));return()=>{active=false;};},[]);
+
+  const createProviderAccount=async()=>{if(!accountForm.providerId||!accountForm.name.trim()||!accountForm.email.trim()||accountForm.password.length<12){window.alert('Completa los campos. La contraseña debe tener al menos 12 caracteres.');return;}setAccountSaving(true);try{const item=await apiRequest<ProviderAccount>('/api/admin/provider-accounts',{method:'POST',body:JSON.stringify({...accountForm,providerId:Number(accountForm.providerId)})});setProviderAccounts(old=>[...old,item]);setVisiblePassword(accountForm.password);setAccountForm({providerId:'',name:'',email:'',password:''});}catch(error){window.alert(error instanceof Error?error.message:'No se pudo crear la cuenta.');}finally{setAccountSaving(false);}};
+  const resetProviderPassword=async()=>{if(passwordForm.password.length<12){window.alert('La contraseña debe tener al menos 12 caracteres.');return;}try{await apiRequest('/api/admin/provider-accounts/'+passwordForm.id+'/password',{method:'PATCH',body:JSON.stringify({password:passwordForm.password})});setVisiblePassword(passwordForm.password);setPasswordForm({id:0,password:''});window.alert('Contraseña restablecida. La sesión anterior del proveedor se cerró.');}catch(error){window.alert(error instanceof Error?error.message:'No se pudo restablecer la contraseña.');}};
 
   const saveRecord = async () => {
     try {
@@ -551,28 +562,20 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
             )}
 
             {section === 'proveedores' && (
-              <section className="overflow-hidden rounded-[20px] border border-white bg-white/90 shadow-sm">
-                <div className="border-b border-slate-100 p-4">
-                  <div className="relative max-w-sm">
-                    <Search size={16} className="absolute left-3 top-3 text-slate-400" />
-                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar proveedores..." className={`${inputClass} pl-9`} />
-                  </div>
-                </div>
-                <table className="w-full min-w-[650px] text-left">
-                  {tableHead(['Empresa', 'Contacto', 'Correo', 'Estado'])}
-                  <tbody>
-                    {filteredProviders.map(item => (
-                      <tr key={item.id} className="border-b border-slate-100 last:border-0">
-                        <td className="px-5 py-4 text-sm font-bold">{item.name}</td>
-                        <td className="px-5 py-4 text-sm text-slate-500">{item.contact}</td>
-                        <td className="px-5 py-4 text-sm text-slate-500">{item.email}</td>
-                        <td className="px-5 py-4">{badge(item.status)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {filteredProviders.length === 0 && emptyState('No se encontraron proveedores.')}
-              </section>
+              <div className="space-y-5">
+                <section className="rounded-[20px] border border-white bg-white/90 p-5 shadow-sm">
+                  <h3 className="font-semibold">Crear cuenta de acceso</h3><p className="mt-1 text-xs text-slate-500">Crea usuarios para empresas proveedoras registradas.</p>
+                  <div className="mt-4 grid gap-3 md:grid-cols-2">
+                    <label className="text-xs font-bold text-slate-600">Empresa<select className="${inputClass} mt-2" value={accountForm.providerId} onChange={e=>setAccountForm(o=>({...o,providerId:e.target.value}))}><option value="">Selecciona empresa</option>{providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+                    <label className="text-xs font-bold text-slate-600">Nombre de usuario<input className="${inputClass} mt-2" value={accountForm.name} onChange={e=>setAccountForm(o=>({...o,name:e.target.value}))}/></label>
+                    <label className="text-xs font-bold text-slate-600">Correo de acceso<input type="email" className="${inputClass} mt-2" value={accountForm.email} onChange={e=>setAccountForm(o=>({...o,email:e.target.value}))}/></label>
+                    <label className="text-xs font-bold text-slate-600">Contraseña inicial<input type="password" autoComplete="new-password" className="${inputClass} mt-2" value={accountForm.password} onChange={e=>setAccountForm(o=>({...o,password:e.target.value}))} placeholder="Mínimo 12 caracteres"/></label>
+                  </div><button type="button" disabled={accountSaving} onClick={()=>void createProviderAccount()} className="mt-4 rounded-xl bg-[#101C2C] px-5 py-3 text-xs font-bold text-white">{accountSaving?'Creando…':'Crear cuenta'}</button>
+                </section>
+                {visiblePassword&&<section className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p className="text-sm font-bold text-emerald-800">Contraseña temporal (se muestra solo ahora)</p><p className="mt-2 break-all font-mono text-sm">{visiblePassword}</p><button type="button" onClick={()=>{navigator.clipboard?.writeText(visiblePassword);}} className="mt-2 text-xs font-bold text-emerald-800">Copiar contraseña</button><button type="button" onClick={()=>setVisiblePassword('')} className="ml-4 text-xs text-emerald-800">Ocultar</button></section>}
+                <section className="overflow-hidden rounded-[20px] border border-white bg-white/90 shadow-sm"><div className="border-b border-slate-100 p-4"><h3 className="mb-3 font-semibold">Cuentas de proveedores (incluye RK)</h3><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar empresa, usuario o correo…" className="${inputClass} max-w-sm"/></div><div className="overflow-x-auto"><table className="w-full min-w-[750px] text-left">{tableHead(['Empresa','Usuario','Correo de acceso','Estado','Contraseña'])}<tbody>{providerAccounts.filter(a=>(a.provider+' '+a.name+' '+a.email).toLowerCase().includes(search.toLowerCase())).map(a=><tr key={a.id} className="border-b border-slate-100"><td className="px-5 py-4 text-sm font-bold">{a.provider}</td><td className="px-5 py-4 text-sm">{a.name}</td><td className="px-5 py-4 text-sm">{a.email}</td><td className="px-5 py-4">{badge(a.status)}</td><td className="px-5 py-4"><button type="button" onClick={()=>setPasswordForm({id:a.id,password:''})} className="text-xs font-bold text-[#087F75]">Restablecer contraseña</button></td></tr>)}</tbody></table>{providerAccounts.length===0&&emptyState('No hay cuentas de proveedores registradas.')}</div></section>
+                {passwordForm.id!==0&&<div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"><div className="w-full max-w-md rounded-2xl bg-white p-6"><h3 className="font-bold">Restablecer contraseña</h3><p className="mt-2 text-xs text-slate-500">La contraseña nueva se mostrará una sola vez y se cerrarán las sesiones anteriores.</p><input type="password" autoComplete="new-password" className="${inputClass} mt-4" placeholder="Nueva contraseña (mín. 12)" value={passwordForm.password} onChange={e=>setPasswordForm(o=>({...o,password:e.target.value}))}/><div className="mt-4 flex justify-end gap-2"><button onClick={()=>setPasswordForm({id:0,password:''})} className="rounded-lg border px-4 py-2 text-xs">Cancelar</button><button onClick={()=>void resetProviderPassword()} className="rounded-lg bg-[#101C2C] px-4 py-2 text-xs font-bold text-white">Guardar contraseña</button></div></div></div>}
+              </div>
             )}
 
             {section === 'asignaciones' && (
