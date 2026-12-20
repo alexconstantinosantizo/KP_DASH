@@ -6,11 +6,17 @@ import { AsistenciaDashboard } from './components/AsistenciaDashboard';
 import { NominaDashboard } from './components/NominaDashboard';
 import { ConcesionesDashboard } from './components/ConcesionesDashboard';
 import { ProveedorDashboard } from './components/ProveedorDashboard';
+import { apiRequest, KeepCashUser } from './lib/api';
 
 type ViewState = 'login' | 'hub' | 'asistencia' | 'nomina' | 'concesiones' | 'proveedor';
 
 export function App() {
   const [view, setView] = useState<ViewState>('login');
+  const [user, setUser] = useState<KeepCashUser | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => { apiRequest<{user:KeepCashUser}>('/api/auth/me').then(({user}) => { setUser(user); setView(user.role === 'provider_user' ? 'proveedor' : 'hub'); }).catch(() => { setUser(null); setView('login'); }).finally(() => setCheckingSession(false)); }, []);
+  const logout = async () => { try { await apiRequest('/api/auth/logout',{method:'POST'}); } finally { setUser(null); setView('login'); } };
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('keepcash_theme') === 'dark');
 
   useEffect(() => {
@@ -18,13 +24,16 @@ export function App() {
   }, [darkMode]);
 
   let content;
+  if (checkingSession) return <div className="grid min-h-screen place-items-center bg-[#101C2C] text-white">Verificando sesión…</div>;
+  if (user?.role === 'provider_user' && view !== 'proveedor') setTimeout(() => setView('proveedor'), 0);
+  if (user?.role === 'keepcash_admin' && view === 'proveedor') setTimeout(() => setView('hub'), 0);
   if (view === 'login') {
-    content = <Login onLoginSuccess={() => setView('hub')} />;
+    content = <Login onLoginSuccess={(signedInUser) => { setUser(signedInUser); setView(signedInUser.role === 'provider_user' ? 'proveedor' : 'hub'); }} />;
   } else if (view === 'hub') {
     content = <PlatformHub onSelectPlatform={(platform) => {
       if (platform === 'asistencia' || platform === 'nomina') return;
       setView(platform);
-    }} onLogout={() => setView('login')} />;
+    }} onLogout={logout} />;
   } else if (view === 'proveedor') {
     content = <ProveedorDashboard onLogout={() => setView('login')} />;
   } else if (view === 'asistencia') {
