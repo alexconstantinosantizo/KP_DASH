@@ -51,6 +51,13 @@ export function ProveedorDashboard({
   const [section, setSection] = useState<Section>('inicio');
   const [borradorAEditar, setBorradorAEditar] = useState<string | null>(null);
 
+  const [notifications,setNotifications]=useState<Array<{id:number;title:string;message:string;type:string;is_read:boolean;created_at:string}>>([]);
+  const [notificationsOpen,setNotificationsOpen]=useState(false);
+  const [notificationsError,setNotificationsError]=useState('');
+  const unreadCount=notifications.filter(item=>!item.is_read).length;
+  const loadNotifications=async()=>{try{setNotifications(await apiRequest('/api/provider/notifications'));setNotificationsError('');}catch(error){setNotificationsError(error instanceof Error?error.message:'No se pudieron cargar las notificaciones.');}};
+  const markNotificationsRead=async()=>{try{await apiRequest('/api/provider/notifications/read',{method:'PATCH',body:JSON.stringify({})});setNotifications(items=>items.map(item=>({...item,is_read:true})));}catch(error){setNotificationsError(error instanceof Error?error.message:'No se pudieron actualizar las notificaciones.');}};
+
   const [events, setEvents] = useState<ProviderEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState('');
@@ -68,7 +75,7 @@ export function ProveedorDashboard({
     }
   };
 
-  useEffect(() => { void loadEvents(); }, []);
+  useEffect(() => { void loadEvents(); void loadNotifications(); }, []);
 
   const pageTitles: Record<Section, string> = {
     inicio: 'Resumen general',
