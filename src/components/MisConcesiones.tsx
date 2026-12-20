@@ -351,9 +351,9 @@ export function MisConcesiones({ borradorAEditar, providerEmail }: { borradorAEd
     try{
       const payload={evento,concesiones:concesiones.map(item=>({...item,productos:item.productos.map(p=>({...p,nombre:p.nombre.trim()&&item.datos.concesion.trim()?`${p.nombre.trim()} (${item.datos.concesion.trim()})`:p.nombre}))}))};
       await apiRequest('/api/submissions',{method:'POST',body:JSON.stringify(payload)});
-      localStorage.removeItem(storageKey(BORRADOR_BASE,providerEmail));
-      if(borradorActivoId){const restantes=borradores.filter(b=>b.id!==borradorActivoId);localStorage.setItem(storageKey(BORRADORES_BASE,providerEmail),JSON.stringify(restantes));setBorradores(restantes);setBorradorActivoId(null);}
-      setMensaje('Envío guardado en MySQL como Pendiente de revisión. KeepCash ya puede revisarlo desde el módulo administrativo.');
+      // El envío queda registrado en MySQL, pero el borrador se conserva como plantilla reutilizable
+      // para que el proveedor pueda adaptarlo cuando tenga un nuevo evento.
+      setMensaje('Envío guardado en MySQL como Pendiente de revisión. Tu borrador se conservó para reutilizarlo en próximos eventos.');
     }catch(error){setMensaje(error instanceof Error?'No se pudo enviar a KeepCash: '+error.message:'No se pudo conectar con el servidor. Verifica que la API esté activa.');}
   };
 
