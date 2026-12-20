@@ -8,9 +8,10 @@ type DatosConcesion = { zona: string; ubicacion: string; concesion: string; tipo
 type Producto = { id: number; nombre: string; descripcion: string; precio: string; precioOriginal: string; factor: string; categoria: string; tipoProducto: string; estado: string; codigoEan: string };
 type Concesion = { id: number; datos: DatosConcesion; productos: Producto[] };
 
-const BORRADOR_KEY = 'keepcash_rk_borrador';
-const BORRADORES_KEY = 'keepcash_rk_borradores';
-const ENVIOS_KEY = 'keepcash_rk_envios';
+const storageKey = (base: string, email: string) => email.toLowerCase() === 'proveedores.rk@keepcash.com' ? base : `${base}_${encodeURIComponent(email.toLowerCase())}`;
+const BORRADOR_BASE = 'keepcash_rk_borrador';
+const BORRADORES_BASE = 'keepcash_rk_borradores';
+const ENVIOS_BASE = 'keepcash_rk_envios';
 type EventoAsignado = { id: number; name: string; venue: string; date: string; status: string };
 
 type Borrador = { id: string; nombre: string; evento: string; concesiones: Concesion[]; actualizado: string };
@@ -24,20 +25,20 @@ type RegistroEnvio = {
   fecha: string;
 };
 
-const leerBorrador = (): { concesiones: Concesion[]; evento: string } | null => {
+const leerBorrador = (email: string): { concesiones: Concesion[]; evento: string } | null => {
   try {
-    const guardado = localStorage.getItem(BORRADOR_KEY);
+    const guardado = localStorage.getItem(storageKey(BORRADOR_BASE,email));
     return guardado ? JSON.parse(guardado) : null;
   } catch {
     return null;
   }
 };
 
-const leerBorradores = (): Borrador[] => {
+const leerBorradores = (email: string): Borrador[] => {
   try {
-    const lista = JSON.parse(localStorage.getItem(BORRADORES_KEY) || '[]') as Borrador[];
+    const lista = JSON.parse(localStorage.getItem(storageKey(BORRADORES_BASE,email)) || '[]') as Borrador[];
     if (lista.length) return lista;
-    const anterior = leerBorrador();
+    const anterior = leerBorrador(email);
     if (anterior?.concesiones) return [{
       id: 'borrador-anterior',
       nombre: anterior.concesiones[0]?.datos.concesion || 'Borrador recuperado',
@@ -51,9 +52,9 @@ const leerBorradores = (): Borrador[] => {
   }
 };
 
-const leerEnvios = (): RegistroEnvio[] => {
+const leerEnvios = (email: string): RegistroEnvio[] => {
   try {
-    return JSON.parse(localStorage.getItem(ENVIOS_KEY) || '[]');
+    return JSON.parse(localStorage.getItem(storageKey(ENVIOS_BASE,email)) || '[]');
   } catch {
     return [];
   }
@@ -99,16 +100,16 @@ const camposProducto: { key: keyof Omit<Producto, 'id'>; label: string; width: s
   { key: 'codigoEan', label: 'Código EAN (opcional)', width: '160px' },
 ];
 
-export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string | null }) {
-  const borradorInicial = leerBorrador();
+export function MisConcesiones({ borradorAEditar, providerEmail }: { borradorAEditar?: string | null; providerEmail: string }) {
+  const borradorInicial = leerBorrador(providerEmail);
   const [concesiones, setConcesiones] = useState<Concesion[]>(() => borradorInicial?.concesiones ? normalizarConcesiones(borradorInicial.concesiones) : [{ id: 1, datos: { ...datosVacios }, productos: [productoVacio(1)] }]);
   const [busqueda, setBusqueda] = useState('');
   const [concesionesExpandidas, setConcesionesExpandidas] = useState<number[]>([]);
   const [productosExpandidos, setProductosExpandidos] = useState<string[]>([]);
   const [eventosAsignados, setEventosAsignados] = useState<EventoAsignado[]>([]);
   const [eventosCargando, setEventosCargando] = useState(true);
-  const [evento, setEvento] = useState(() => leerBorrador()?.evento || '');
-  const [borradores, setBorradores] = useState<Borrador[]>(() => leerBorradores());
+  const [evento, setEvento] = useState(() => leerBorrador(providerEmail)?.evento || '');
+  const [borradores, setBorradores] = useState<Borrador[]>(() => leerBorradores(providerEmail));
   const [borradorActivoId, setBorradorActivoId] = useState<string | null>(null);
   const [nombreBorrador, setNombreBorrador] = useState('');
   const [mensaje, setMensaje] = useState('');
@@ -124,7 +125,7 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
 
   useEffect(() => {
     if (!borradorAEditar) return;
-    const borrador = leerBorradores().find((item) => item.id === borradorAEditar);
+    const borrador = leerBorradores(providerEmail).find((item) => item.id === borradorAEditar);
     if (!borrador) return;
     setConcesiones(normalizarConcesiones(borrador.concesiones));
     setEvento(borrador.evento);
@@ -317,8 +318,8 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
       const actualizados = existente
         ? borradores.map((borrador) => borrador.id === registro.id ? registro : borrador)
         : [registro, ...borradores];
-      localStorage.setItem(BORRADORES_KEY, JSON.stringify(actualizados));
-      localStorage.setItem(BORRADOR_KEY, JSON.stringify({ evento, concesiones: registro.concesiones, actualizado: fecha }));
+      localStorage.setItem(storageKey(BORRADORES_BASE,providerEmail), JSON.stringify(actualizados));
+      localStorage.setItem(storageKey(BORRADOR_BASE,providerEmail), JSON.stringify({ evento, concesiones: registro.concesiones, actualizado: fecha }));
       setBorradores(actualizados);
       setBorradorActivoId(registro.id);
       setMensaje(existente ? 'Cambios guardados en el borrador.' : 'Borrador guardado. Puedes abrirlo y modificarlo más adelante.');
@@ -350,8 +351,8 @@ export function MisConcesiones({ borradorAEditar }: { borradorAEditar?: string |
     try{
       const payload={evento,concesiones:concesiones.map(item=>({...item,productos:item.productos.map(p=>({...p,nombre:p.nombre.trim()&&item.datos.concesion.trim()?`${p.nombre.trim()} (${item.datos.concesion.trim()})`:p.nombre}))}))};
       await apiRequest('/api/submissions',{method:'POST',body:JSON.stringify(payload)});
-      localStorage.removeItem(BORRADOR_KEY);
-      if(borradorActivoId){const restantes=borradores.filter(b=>b.id!==borradorActivoId);localStorage.setItem(BORRADORES_KEY,JSON.stringify(restantes));setBorradores(restantes);setBorradorActivoId(null);}
+      localStorage.removeItem(storageKey(BORRADOR_BASE,providerEmail));
+      if(borradorActivoId){const restantes=borradores.filter(b=>b.id!==borradorActivoId);localStorage.setItem(storageKey(BORRADORES_BASE,providerEmail),JSON.stringify(restantes));setBorradores(restantes);setBorradorActivoId(null);}
       setMensaje('Envío guardado en MySQL como Pendiente de revisión. KeepCash ya puede revisarlo desde el módulo administrativo.');
     }catch(error){setMensaje(error instanceof Error?'No se pudo enviar a KeepCash: '+error.message:'No se pudo conectar con el servidor. Verifica que la API esté activa.');}
   };
