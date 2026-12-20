@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import { apiRequest } from '../lib/api';
+import { apiRequest, type KeepCashUser } from '../lib/api';
 import { MisConcesiones } from './MisConcesiones';
 import { MisEnvios } from './MisEnvios';
 import { MisBorradores } from './MisBorradores';
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 
 type ProveedorDashboardProps = {
+  user: KeepCashUser;
   onLogout: () => void;
 };
 
@@ -42,8 +43,11 @@ const menuItems = [
 ];
 
 export function ProveedorDashboard({
+  user,
   onLogout,
 }: ProveedorDashboardProps) {
+  const providerName = user.provider_name || user.full_name;
+  const initials = providerName.split(/\\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
   const [section, setSection] = useState<Section>('inicio');
   const [borradorAEditar, setBorradorAEditar] = useState<string | null>(null);
 
@@ -119,7 +123,7 @@ export function ProveedorDashboard({
         <div className="mt-auto border-t border-white/10 p-5">
           <div className="mb-4 rounded-xl bg-white/5 p-4">
             <p className="text-xs text-white/40">Empresa proveedora</p>
-            <p className="mt-1 font-bold">RK</p>
+            <p className="mt-1 font-bold">{providerName}</p>
             <p className="text-xs text-white/50">Cuenta de proveedor</p>
           </div>
 
@@ -136,7 +140,7 @@ export function ProveedorDashboard({
       <main className="min-w-0 flex-1 md:ml-[260px]">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E9ED] bg-white px-6 py-5 lg:px-9">
           <div>
-            <p className="text-xs text-[#7C8995]">Portal RK / {pageTitles[section]}</p>
+            <p className="text-xs text-[#7C8995]">Portal de proveedores / {pageTitles[section]}</p>
             <h1 className="mt-1 text-xl font-bold">{pageTitles[section]}</h1>
           </div>
 
@@ -150,7 +154,7 @@ export function ProveedorDashboard({
                 RK
               </div>
               <div className="hidden sm:block">
-                <p className="text-sm font-bold">RK</p>
+                <p className="text-sm font-bold">{providerName}</p>
                 <p className="text-[10px] text-[#7C8995]">Proveedor</p>
               </div>
             </div>
@@ -165,7 +169,7 @@ export function ProveedorDashboard({
                   Bienvenido al portal de proveedores
                 </p>
                 <h2 className="mt-3 text-3xl font-bold">
-                  Hola, equipo RK
+                  Hola, {providerName}
                 </h2>
                 <p className="mt-2 max-w-xl text-sm leading-6 text-white/65">
                   Administra tus eventos, registra concesiones y captura
@@ -222,7 +226,7 @@ export function ProveedorDashboard({
 
           {section === 'eventos' && (
             <section className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Mis eventos asignados</h2><p className="mt-1 text-sm text-[#7C8995]">Solo aparecen los eventos asignados a RK.</p></div><button onClick={() => void loadEvents()} className="rounded-lg border px-3 py-2 text-xs font-semibold">Actualizar</button></div>
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Mis eventos asignados</h2><p className="mt-1 text-sm text-[#7C8995]">Solo aparecen los eventos asignados a tu empresa.</p></div><button onClick={() => void loadEvents()} className="rounded-lg border px-3 py-2 text-xs font-semibold">Actualizar</button></div>
               {eventsLoading ? <p className="mt-6 text-sm text-slate-500">Cargando eventos…</p> : eventsError ? <p className="mt-6 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{eventsError}</p> : events.length === 0 ? <p className="mt-6 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No tienes eventos asignados por el momento.</p> : <div className="mt-6 space-y-4">{events.map((event) => (
                 <div key={event.id} className="rounded-xl border border-[#E5E9ED] p-5"><div className="flex flex-wrap items-center justify-between gap-4"><div><span className="text-xs font-bold text-[#087F75]">ASIGNADO</span><h3 className="mt-2 font-bold">{event.name}</h3><p className="mt-1 text-sm text-[#7C8995]">{event.venue}</p><p className="mt-1 text-xs text-[#7C8995]">{new Date(event.date + 'T12:00:00').toLocaleDateString('es-MX')}</p></div><button onClick={() => setSection('concesiones')} className="rounded-xl bg-[#173B55] px-4 py-3 text-sm font-semibold text-white">Abrir evento</button></div></div>
               ))}</div>}
@@ -241,7 +245,7 @@ export function ProveedorDashboard({
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div className="rounded-xl bg-[#F3F5F7] p-4">
                   <p className="text-xs text-[#7C8995]">Empresa</p>
-                  <p className="mt-1 font-bold">RK</p>
+                  <p className="mt-1 font-bold">{providerName}</p>
                 </div>
                 <div className="rounded-xl bg-[#F3F5F7] p-4">
                   <p className="text-xs text-[#7C8995]">Tipo de cuenta</p>
