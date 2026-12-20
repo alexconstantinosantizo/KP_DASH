@@ -34,7 +34,7 @@ export function App() {
       setView(platform);
     }} onLogout={logout} />;
   } else if (effectiveView === 'proveedor') {
-    content = <ProveedorDashboard onLogout={logout} />;
+    content = <ProveedorDashboard user={user!} onLogout={logout} />;
   } else if (effectiveView === 'asistencia') {
     content = <AsistenciaDashboard onChangePlatform={() => setView('hub')} onLogout={logout} />;
   } else if (effectiveView === 'nomina') {
