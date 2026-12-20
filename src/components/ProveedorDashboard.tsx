@@ -1,5 +1,6 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { apiRequest } from '../lib/api';
 import { MisConcesiones } from './MisConcesiones';
 import { MisEnvios } from './MisEnvios';
 import { MisBorradores } from './MisBorradores';
@@ -20,6 +21,8 @@ import {
 type ProveedorDashboardProps = {
   onLogout: () => void;
 };
+
+type ProviderEvent = { id: number; name: string; venue: string; date: string; status: string };
 
 type Section =
   | 'inicio'
@@ -44,8 +47,24 @@ export function ProveedorDashboard({
   const [section, setSection] = useState<Section>('inicio');
   const [borradorAEditar, setBorradorAEditar] = useState<string | null>(null);
 
-  const eventName = 'Cruz Azul vs León';
-  const stadiumName = 'Estadio Banorte';
+  const [events, setEvents] = useState<ProviderEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [eventsError, setEventsError] = useState('');
+
+  const loadEvents = async () => {
+    setEventsLoading(true);
+    setEventsError('');
+    try {
+      const data = await apiRequest<ProviderEvent[]>('/api/provider/events');
+      setEvents(data);
+    } catch (error) {
+      setEventsError(error instanceof Error ? error.message : 'No se pudieron cargar tus eventos.');
+    } finally {
+      setEventsLoading(false);
+    }
+  };
+
+  useEffect(() => { void loadEvents(); }, []);
 
   const pageTitles: Record<Section, string> = {
     inicio: 'Resumen general',
@@ -163,7 +182,7 @@ export function ProveedorDashboard({
 
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[
-                  { label: 'Eventos asignados', value: '01', icon: CalendarDays },
+                  { label: 'Eventos asignados', value: String(events.length).padStart(2, '0'), icon: CalendarDays },
                   { label: 'Concesiones', value: '00', icon: Store },
                   { label: 'Productos', value: '00', icon: Package },
                   { label: 'Pendientes de revisión', value: '00', icon: Clock3 },
@@ -184,64 +203,29 @@ export function ProveedorDashboard({
               <section>
                 <div className="mb-4 flex items-center justify-between">
                   <div>
-                    <h3 className="text-lg font-bold">Evento asignado</h3>
-                    <p className="mt-1 text-sm text-[#7C8995]">
-                      Evento disponible para captura
-                    </p>
+                    <h3 className="text-lg font-bold">Eventos asignados</h3>
+                    <p className="mt-1 text-sm text-[#7C8995]">Eventos disponibles para captura</p>
                   </div>
-                  <button
-                    onClick={() => setSection('eventos')}
-                    className="text-sm font-semibold text-[#087F75]"
-                  >
-                    Ver todos
-                  </button>
+                  <button onClick={() => setSection('eventos')} className="text-sm font-semibold text-[#087F75]">Ver todos</button>
                 </div>
-
-                <div className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <span className="rounded-full bg-[#E8F8F5] px-3 py-1 text-xs font-bold text-[#087F75]">
-                        ASIGNADO
-                      </span>
-                      <h4 className="mt-4 text-xl font-bold">{eventName}</h4>
-                      <p className="mt-1 text-sm text-[#7C8995]">
-                        {stadiumName} · 5 de diciembre de 2026
-                      </p>
+                {eventsLoading ? <p className="rounded-xl bg-white p-5 text-sm text-slate-500">Cargando eventos…</p> : eventsError ? <p className="rounded-xl bg-rose-50 p-5 text-sm text-rose-700">{eventsError}</p> : events.length === 0 ? <p className="rounded-xl bg-white p-5 text-sm text-slate-500">Aún no tienes eventos asignados.</p> : events.slice(0, 1).map((event) => (
+                  <div key={event.id} className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div><span className="rounded-full bg-[#E8F8F5] px-3 py-1 text-xs font-bold text-[#087F75]">ASIGNADO</span><h4 className="mt-4 text-xl font-bold">{event.name}</h4><p className="mt-1 text-sm text-[#7C8995]">{event.venue} · {new Date(event.date + 'T12:00:00').toLocaleDateString('es-MX')}</p></div>
+                      <button onClick={() => setSection('concesiones')} className="rounded-xl bg-[#173B55] px-5 py-3 text-sm font-semibold text-white hover:bg-[#087F75]">Administrar evento</button>
                     </div>
-                    <button
-                      onClick={() => setSection('concesiones')}
-                      className="rounded-xl bg-[#173B55] px-5 py-3 text-sm font-semibold text-white hover:bg-[#087F75]"
-                    >
-                      Administrar evento
-                    </button>
                   </div>
-                </div>
+                ))}
               </section>
             </>
           )}
 
           {section === 'eventos' && (
             <section className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
-              <h2 className="text-lg font-bold">Mis eventos asignados</h2>
-              <p className="mt-1 text-sm text-[#7C8995]">
-                Solo aparecen los eventos asignados a RK.
-              </p>
-              <div className="mt-6 rounded-xl border border-[#E5E9ED] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <span className="text-xs font-bold text-[#087F75]">ASIGNADO</span>
-                    <h3 className="mt-2 font-bold">{eventName}</h3>
-                    <p className="mt-1 text-sm text-[#7C8995]">{stadiumName}</p>
-                    <p className="mt-1 text-xs text-[#7C8995]">5 de diciembre de 2026</p>
-                  </div>
-                  <button
-                    onClick={() => setSection('concesiones')}
-                    className="rounded-xl bg-[#173B55] px-4 py-3 text-sm font-semibold text-white"
-                  >
-                    Abrir evento
-                  </button>
-                </div>
-              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Mis eventos asignados</h2><p className="mt-1 text-sm text-[#7C8995]">Solo aparecen los eventos asignados a RK.</p></div><button onClick={() => void loadEvents()} className="rounded-lg border px-3 py-2 text-xs font-semibold">Actualizar</button></div>
+              {eventsLoading ? <p className="mt-6 text-sm text-slate-500">Cargando eventos…</p> : eventsError ? <p className="mt-6 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{eventsError}</p> : events.length === 0 ? <p className="mt-6 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No tienes eventos asignados por el momento.</p> : <div className="mt-6 space-y-4">{events.map((event) => (
+                <div key={event.id} className="rounded-xl border border-[#E5E9ED] p-5"><div className="flex flex-wrap items-center justify-between gap-4"><div><span className="text-xs font-bold text-[#087F75]">ASIGNADO</span><h3 className="mt-2 font-bold">{event.name}</h3><p className="mt-1 text-sm text-[#7C8995]">{event.venue}</p><p className="mt-1 text-xs text-[#7C8995]">{new Date(event.date + 'T12:00:00').toLocaleDateString('es-MX')}</p></div><button onClick={() => setSection('concesiones')} className="rounded-xl bg-[#173B55] px-4 py-3 text-sm font-semibold text-white">Abrir evento</button></div></div>
+              ))}</div>}
             </section>
           )}
 
