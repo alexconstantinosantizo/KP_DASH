@@ -159,14 +159,14 @@ export function ProveedorDashboard({
                 <Bell size={18}/>
                 {unreadCount>0&&<span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{unreadCount>99?'99+':unreadCount}</span>}
               </button>
-              {notificationsOpen&&<div className="absolute right-0 z-50 mt-3 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#E5E9ED] bg-white text-[#101C2C] shadow-xl">
-                <div className="flex items-center justify-between border-b border-[#E5E9ED] p-4">
-                  <div><p className="font-bold">Notificaciones</p><p className="text-xs text-[#7C8995]">{unreadCount} sin leer</p></div>
-                  <button type="button" onClick={()=>void markNotificationsRead()} disabled={unreadCount===0} className="text-xs font-semibold text-[#087F75] disabled:opacity-40">Marcar todas como leídas</button>
+              {notificationsOpen&&<div className="absolute right-0 z-50 mt-3 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#34465B] bg-[#142235] text-[#F1F5F9] shadow-2xl">
+                <div className="flex items-center justify-between border-b border-[#34465B] bg-[#182A3F] p-4">
+                  <div><p className="font-bold">Notificaciones</p><p className="text-xs text-[#A9B8C8]">{unreadCount} sin leer</p></div>
+                  <button type="button" onClick={()=>void markNotificationsRead()} disabled={unreadCount===0} className="text-xs font-semibold text-[#5EEAD4] hover:text-[#99F6E4] disabled:opacity-40">Marcar todas como leídas</button>
                 </div>
                 <div className="max-h-80 overflow-y-auto">
-                  {notificationsError?<p className="p-4 text-sm text-rose-700">{notificationsError}</p>:notifications.length===0?<p className="p-5 text-center text-sm text-[#7C8995]">Todavía no tienes notificaciones.</p>:notifications.map(item=><div key={item.id} className={`border-b border-[#EEF1F3] p-4 ${item.is_read?'bg-white':'bg-[#EFFAF8]'}`}>
-                    <div className="flex items-start gap-2"><span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${item.is_read?'bg-transparent':'bg-[#16B8A6]'}`}/><div><p className="text-sm font-bold">{item.title}</p><p className="mt-1 text-xs leading-5 text-[#64748B]">{item.message}</p><p className="mt-2 text-[10px] text-[#94A3B8]">{new Date(item.created_at).toLocaleString('es-MX')}</p></div></div>
+                  {notificationsError?<p className="p-4 text-sm text-rose-300">{notificationsError}</p>:notifications.length===0?<p className="p-5 text-center text-sm text-[#A9B8C8]">Todavía no tienes notificaciones.</p>:notifications.map(item=><div key={item.id} className={`border-b border-[#34465B] p-4 transition-colors ${item.is_read?'bg-[#142235] hover:bg-[#1B2D42]':'bg-[#1B3546] hover:bg-[#214153]'}`}>
+                    <div className="flex items-start gap-2"><span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${item.is_read?'bg-transparent':'bg-[#2DD4BF]'}`}/><div><p className="text-sm font-bold">{item.title}</p><p className="mt-1 text-xs leading-5 text-[#D0DAE5]">{item.message}</p><p className="mt-2 text-[10px] text-[#9FB0C2]">{new Date(item.created_at).toLocaleString('es-MX')}</p></div></div>
                   </div>)}
                 </div>
               </div>}
