@@ -120,7 +120,7 @@ export function ProveedorDashboard({
           <div className="mb-4 rounded-xl bg-white/5 p-4">
             <p className="text-xs text-white/40">Empresa proveedora</p>
             <p className="mt-1 font-bold">RK</p>
-            <p className="text-xs text-white/50">Cuenta de demostración</p>
+            <p className="text-xs text-white/50">Cuenta de proveedor</p>
           </div>
 
           <button
@@ -253,7 +253,7 @@ export function ProveedorDashboard({
 
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E9ED] pt-5 text-xs text-[#8A969F]">
             <span>KeepCash Concesiones · Portal de proveedores</span>
-            <span>Versión de demostración</span>
+            <span>Portal de proveedores</span>
           </footer>
         </div>
       </main>
