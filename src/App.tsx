@@ -25,18 +25,17 @@ export function App() {
 
   let content;
   if (checkingSession) return <div className="grid min-h-screen place-items-center bg-[#101C2C] text-white">Verificando sesión…</div>;
-  if (user?.role === 'provider_user' && view !== 'proveedor') setTimeout(() => setView('proveedor'), 0);
-  if (user?.role === 'keepcash_admin' && view === 'proveedor') setTimeout(() => setView('hub'), 0);
-  if (view === 'login') {
+  const effectiveView: ViewState = user?.role === 'provider_user' ? 'proveedor' : view === 'proveedor' && user?.role === 'keepcash_admin' ? 'hub' : view;
+  if (effectiveView === 'login') {
     content = <Login onLoginSuccess={(signedInUser) => { setUser(signedInUser); setView(signedInUser.role === 'provider_user' ? 'proveedor' : 'hub'); }} />;
-  } else if (view === 'hub') {
+  } else if (effectiveView === 'hub') {
     content = <PlatformHub onSelectPlatform={(platform) => {
       if (platform === 'asistencia' || platform === 'nomina') return;
       setView(platform);
     }} onLogout={logout} />;
-  } else if (view === 'proveedor') {
+  } else if (effectiveView === 'proveedor') {
     content = <ProveedorDashboard onLogout={() => setView('login')} />;
-  } else if (view === 'asistencia') {
+  } else if (effectiveView === 'asistencia') {
     content = <AsistenciaDashboard onChangePlatform={() => setView('hub')} onLogout={() => setView('login')} />;
   } else if (view === 'nomina') {
     content = <NominaDashboard onChangePlatform={() => setView('hub')} onLogout={() => setView('login')} />;
