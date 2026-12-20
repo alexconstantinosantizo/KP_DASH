@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { apiRequest, KeepCashUser } from '../lib/api';
+import { apiRequest, type KeepCashUser } from '../lib/api';
 import { ArrowUpRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles } from 'lucide-react';
 
 const logo = new URL('../assets/KCCORTO.PNG', import.meta.url).href;
@@ -44,7 +44,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
           <div className="max-w-[610px] pb-10">
             <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.06] px-3.5 py-2 text-xs font-semibold text-white/75">
               <Sparkles size={14} className="text-[#C8F169]" />
-              KEEP CASH Zona de trabajo 
+              KEEP CASH Zona de trabajo
             </div>
             <h1 className="text-5xl font-semibold leading-[1.08] tracking-[-.055em] xl:text-[64px]">
               Operaciones claras.
