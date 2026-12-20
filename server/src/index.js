@@ -42,6 +42,13 @@ async function ensureBaseRecords(){
  await pool.query(`CREATE TABLE IF NOT EXISTS provider_notifications(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,provider_id BIGINT UNSIGNED NOT NULL,title VARCHAR(180) NOT NULL,message TEXT NOT NULL,type ENUM('event_assigned','submission_approved','submission_returned') NOT NULL,is_read BOOLEAN NOT NULL DEFAULT FALSE,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_provider_notifications(provider_id,is_read,created_at),CONSTRAINT fk_provider_notifications_provider FOREIGN KEY(provider_id) REFERENCES providers(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
  await pool.query(`CREATE TABLE IF NOT EXISTS auth_sessions(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,token_hash CHAR(64) NOT NULL UNIQUE,user_id BIGINT UNSIGNED NOT NULL,expires_at DATETIME NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_auth_sessions_user(user_id),CONSTRAINT fk_auth_sessions_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 }
+async function providerContext(req,res,next){
+ if(req.user.role==='provider_user'){req.providerId=req.user.provider_id;return next();}
+ if(req.user.role!=='keepcash_admin')return res.status(403).json({error:'No tienes permisos para acceder al portal.'});
+ const providerId=Number(req.get('x-keepcash-provider-id'));
+ if(!Number.isInteger(providerId)||providerId<1)return res.status(400).json({error:'Selecciona un proveedor para continuar.'});
+ try{const [rows]=await pool.query("SELECT id FROM providers WHERE id=? AND status='active'",[providerId]);if(!rows.length)return res.status(404).json({error:'El proveedor no existe o está inactivo.'});req.providerId=providerId;next();}catch{return res.status(500).json({error:'No se pudo validar el proveedor seleccionado.'});}
+}
 function mapStatus(status){return status==='approved'?'Aprobado':status==='returned'?'Corrección solicitada':'Pendiente de revisión';}
 async function loadSubmission(id,providerId=null){
  const sql=`SELECT s.id,s.status,s.observations,s.submitted_at,s.reviewed_at,e.name event_name,v.name venue_name FROM submissions s JOIN events e ON e.id=s.event_id JOIN venues v ON v.id=e.venue_id WHERE s.id=?${providerId===null?'':' AND s.provider_id=?'}`;
@@ -108,6 +115,7 @@ app.post('/api/admin/assignments',requireAuth,requireRole('keepcash_admin'),asyn
  catch(error){res.status(400).json({error:'No se pudo guardar la asignación. Puede que ya exista.'});}
 });
 
+app.get('/api/admin/provider-portal-options',requireAuth,requireRole('keepcash_admin'),async(_req,res)=>{try{const [rows]=await pool.query("SELECT id,name,email FROM providers WHERE status='active' ORDER BY name");res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar los proveedores.'});}});
 app.get('/api/admin/provider-accounts',requireAuth,requireRole('keepcash_admin'),async(_req,res)=>{
  try{
   const [rows]=await pool.query(`SELECT u.id,u.full_name name,u.email,IF(u.is_active=TRUE,'Activo','Inactivo') status,p.id provider_id,p.name provider FROM users u JOIN providers p ON p.id=u.provider_id WHERE u.role='provider_user' ORDER BY p.name,u.full_name`);
@@ -138,11 +146,11 @@ app.patch('/api/admin/provider-accounts/:id/password',requireAuth,requireRole('k
   res.json({ok:true});
  }catch{res.status(500).json({error:'No se pudo restablecer la contraseña.'});}
 });
-app.get('/api/provider/notifications',requireAuth,requireRole('provider_user'),async(req,res)=>{try{const [rows]=await pool.query('SELECT id,title,message,type,is_read,created_at FROM provider_notifications WHERE provider_id=? ORDER BY created_at DESC,id DESC LIMIT 100',[req.user.provider_id]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las notificaciones.'});}});
-app.patch('/api/provider/notifications/read',requireAuth,requireRole('provider_user'),async(req,res)=>{try{const ids=Array.isArray(req.body?.ids)?req.body.ids.map(Number).filter(id=>Number.isInteger(id)&&id>0):[];if(ids.length){await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=? AND id IN (?)',[req.user.provider_id,ids]);}else{await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=?',[req.user.provider_id]);}res.json({ok:true});}catch{res.status(500).json({error:'No se pudieron actualizar las notificaciones.'});}});
-app.get('/api/provider/events',requireAuth,requireRole('provider_user'),async(req,res)=>{
+app.get('/api/provider/notifications',requireAuth,providerContext,async(req,res)=>{try{const [rows]=await pool.query('SELECT id,title,message,type,is_read,created_at FROM provider_notifications WHERE provider_id=? ORDER BY created_at DESC,id DESC LIMIT 100',[req.providerId]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las notificaciones.'});}});
+app.patch('/api/provider/notifications/read',requireAuth,providerContext,async(req,res)=>{try{const ids=Array.isArray(req.body?.ids)?req.body.ids.map(Number).filter(id=>Number.isInteger(id)&&id>0):[];if(ids.length){await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=? AND id IN (?)',[req.providerId,ids]);}else{await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=?',[req.user.provider_id]);}res.json({ok:true});}catch{res.status(500).json({error:'No se pudieron actualizar las notificaciones.'});}});
+app.get('/api/provider/events',requireAuth,providerContext,async(req,res)=>{
  try{
-  const [rows]=await pool.query(`SELECT e.id,e.name,v.name venue,DATE_FORMAT(e.event_date,'%Y-%m-%d') date,e.status FROM event_assignments a JOIN events e ON e.id=a.event_id JOIN venues v ON v.id=e.venue_id WHERE a.provider_id=? AND a.status='assigned' ORDER BY e.event_date DESC,e.id DESC`,[req.user.provider_id]);
+  const [rows]=await pool.query(`SELECT e.id,e.name,v.name venue,DATE_FORMAT(e.event_date,'%Y-%m-%d') date,e.status FROM event_assignments a JOIN events e ON e.id=a.event_id JOIN venues v ON v.id=e.venue_id WHERE a.provider_id=? AND a.status='assigned' ORDER BY e.event_date DESC,e.id DESC`,[req.providerId]);
   res.json(rows);
  }catch{res.status(500).json({error:'No se pudieron cargar los eventos asignados.'});}
 });
@@ -152,21 +160,21 @@ app.get('/api/submissions',requireAuth,async(req,res)=>{
   const items=[];for(const row of rows){const item=await loadSubmission(row.id,req.user.role==='provider_user'?req.user.provider_id:null);if(item)items.push(item);}res.json(items);
  }catch{res.status(500).json({error:'Could not load submissions'});}
 });
-app.post('/api/submissions',requireAuth,requireRole('provider_user'),async(req,res)=>{
+app.post('/api/submissions',requireAuth,providerContext,async(req,res)=>{
  if(!pool)return res.status(503).json({error:'Database unavailable'});
  const {evento,concesiones}=req.body||{};if(!Array.isArray(concesiones)||!concesiones.length)return res.status(400).json({error:'At least one concession is required'});
  const conn=await pool.getConnection();
  try{
   await conn.beginTransaction();
-  const [events]=await conn.query("SELECT e.id FROM events e JOIN event_assignments a ON a.event_id=e.id WHERE e.name=? AND a.provider_id=? AND a.status='assigned' LIMIT 1",[evento,req.user.provider_id]);
+  const [events]=await conn.query("SELECT e.id FROM events e JOIN event_assignments a ON a.event_id=e.id WHERE e.name=? AND a.provider_id=? AND a.status='assigned' LIMIT 1",[evento,req.providerId]);
   if(!events.length)throw new Error('No tienes asignación para este evento.');
-  const [insert]=await conn.query("INSERT INTO submissions(event_id,provider_id,submitted_by,status) VALUES(?,?,?,'pending')",[events[0].id,req.user.provider_id,req.user.id]);
+  const [insert]=await conn.query("INSERT INTO submissions(event_id,provider_id,submitted_by,status) VALUES(?,?,?,'pending')",[events[0].id,req.providerId,req.user.id]);
   const submissionId=insert.insertId;
   for(const c of concesiones){
    const d=c.datos||{};const [ci]=await conn.query('INSERT INTO concessions(submission_id,zone,location,name) VALUES(?,?,?,?)',[submissionId,d.zona||'',d.ubicacion||'',d.concesion||'']);
    for(const p of(c.productos||[]))await conn.query('INSERT INTO products(concession_id,name,description,price,original_price,factor,category,product_type,product_status,ean) VALUES(?,?,?,?,?,?,?,?,?,?)',[ci.insertId,p.nombre||'',p.descripcion||null,Number(p.precio||0),p.precioOriginal===''?null:Number(p.precioOriginal||0),p.factor||null,p.categoria||null,p.tipoProducto||null,p.estado||'Activo',p.codigoEan||null]);
   }
-  await conn.commit();res.status(201).json(await loadSubmission(submissionId,req.user.provider_id));
+  await conn.commit();res.status(201).json(await loadSubmission(submissionId,req.providerId));
  }catch(e){await conn.rollback();res.status(400).json({error:e instanceof Error?e.message:'Could not save submission'});}finally{conn.release();}
 });
 app.patch('/api/submissions/:id/review',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
