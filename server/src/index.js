@@ -116,12 +116,11 @@ app.get('/api/admin/provider-accounts',requireAuth,requireRole('keepcash_admin')
 app.post('/api/admin/provider-accounts',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
  const providerId=Number(req.body?.providerId),name=String(req.body?.name||'').trim(),email=String(req.body?.email||'').trim().toLowerCase(),password=String(req.body?.password||'');
  if(!Number.isInteger(providerId)||providerId<1||!name||!email||password.length<12)return res.status(400).json({error:'Selecciona un proveedor e indica nombre, correo y contraseña de al menos 12 caracteres.'});
- const salt=crypto.randomBytes(16).toString('hex');
- const hash=crypto.scryptSync(password,salt,64).toString('hex');
+ const salt=crypto.randomBytes(16).toString('hex'),hash=crypto.scryptSync(password,salt,64).toString('hex');
  try{
   const [[provider]]=await pool.query("SELECT id FROM providers WHERE id=? AND status='active'",[providerId]);
   if(!provider)return res.status(404).json({error:'El proveedor no existe o está inactivo.'});
-  const [result]=await pool.query("INSERT INTO users(provider_id,full_name,email,password_hash,role,is_active) VALUES(?,?,?,?,'provider_user',TRUE)",[providerId,name,email,`scrypt${salt}${hash}`]);
+  const [result]=await pool.query("INSERT INTO users(provider_id,full_name,email,password_hash,role,is_active) VALUES(?,?,?,?,'provider_user',TRUE)",[providerId,name,email,'scrypt$'+salt+'$'+hash]);
   const [[row]]=await pool.query("SELECT u.id,u.full_name name,u.email,'Activo' status,p.id provider_id,p.name provider FROM users u JOIN providers p ON p.id=u.provider_id WHERE u.id=?",[result.insertId]);
   res.status(201).json(row);
  }catch(error){res.status(409).json({error:'No se pudo crear la cuenta. Verifica que el correo no esté registrado.'});}
@@ -133,7 +132,7 @@ app.patch('/api/admin/provider-accounts/:id/password',requireAuth,requireRole('k
   const [rows]=await pool.query("SELECT id FROM users WHERE id=? AND role='provider_user'",[id]);
   if(!rows.length)return res.status(404).json({error:'No se encontró la cuenta del proveedor.'});
   const salt=crypto.randomBytes(16).toString('hex'),hash=crypto.scryptSync(password,salt,64).toString('hex');
-  await pool.query('UPDATE users SET password_hash=? WHERE id=?',[`scrypt${salt}${hash}`,id]);
+  await pool.query('UPDATE users SET password_hash=? WHERE id=?',['scrypt$'+salt+'$'+hash,id]);
   await pool.query('DELETE FROM auth_sessions WHERE user_id=?',[id]);
   res.json({ok:true});
  }catch{res.status(500).json({error:'No se pudo restablecer la contraseña.'});}
