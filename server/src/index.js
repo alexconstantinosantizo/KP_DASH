@@ -39,6 +39,7 @@ async function requireAuth(req,res,next){
  }catch{res.status(500).json({error:'No se pudo validar la sesión.'});}
 }
 async function ensureBaseRecords(){
+ await pool.query(`CREATE TABLE IF NOT EXISTS provider_notifications(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,provider_id BIGINT UNSIGNED NOT NULL,title VARCHAR(180) NOT NULL,message TEXT NOT NULL,type ENUM('event_assigned','submission_approved','submission_returned') NOT NULL,is_read BOOLEAN NOT NULL DEFAULT FALSE,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_provider_notifications(provider_id,is_read,created_at),CONSTRAINT fk_provider_notifications_provider FOREIGN KEY(provider_id) REFERENCES providers(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
  await pool.query(`CREATE TABLE IF NOT EXISTS auth_sessions(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,token_hash CHAR(64) NOT NULL UNIQUE,user_id BIGINT UNSIGNED NOT NULL,expires_at DATETIME NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_auth_sessions_user(user_id),CONSTRAINT fk_auth_sessions_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 }
 function mapStatus(status){return status==='approved'?'Aprobado':status==='returned'?'Corrección solicitada':'Pendiente de revisión';}
@@ -103,7 +104,7 @@ app.post('/api/admin/providers',requireAuth,requireRole('keepcash_admin'),async(
 app.post('/api/admin/assignments',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
  const eventId=Number(req.body?.eventId),providerId=Number(req.body?.providerId);
  if(!Number.isInteger(eventId)||eventId<1||!Number.isInteger(providerId)||providerId<1)return res.status(400).json({error:'Selecciona un evento y un proveedor.'});
- try{await pool.query("INSERT INTO event_assignments(event_id,provider_id,status) VALUES(?,?,'assigned')",[eventId,providerId]);const [[row]]=await pool.query('SELECT a.id,e.name event,p.name provider FROM event_assignments a JOIN events e ON e.id=a.event_id JOIN providers p ON p.id=a.provider_id WHERE a.event_id=? AND a.provider_id=?',[eventId,providerId]);res.status(201).json({...row,status:'Asignado'});}
+ try{await pool.query("INSERT INTO event_assignments(event_id,provider_id,status) VALUES(?,?,'assigned')",[eventId,providerId]);const [[eventInfo]]=await pool.query('SELECT name FROM events WHERE id=?',[eventId]);await pool.query("INSERT INTO provider_notifications(provider_id,title,message,type) VALUES(?,?,?,'event_assigned')",[providerId,'Nuevo evento asignado',`KeepCash te asignó el evento: ${eventInfo.name}.`]);const [[row]]=await pool.query('SELECT a.id,e.name event,p.name provider FROM event_assignments a JOIN events e ON e.id=a.event_id JOIN providers p ON p.id=a.provider_id WHERE a.event_id=? AND a.provider_id=?',[eventId,providerId]);res.status(201).json({...row,status:'Asignado'});}
  catch(error){res.status(400).json({error:'No se pudo guardar la asignación. Puede que ya exista.'});}
 });
 
@@ -137,6 +138,8 @@ app.patch('/api/admin/provider-accounts/:id/password',requireAuth,requireRole('k
   res.json({ok:true});
  }catch{res.status(500).json({error:'No se pudo restablecer la contraseña.'});}
 });
+app.get('/api/provider/notifications',requireAuth,requireRole('provider_user'),async(req,res)=>{try{const [rows]=await pool.query('SELECT id,title,message,type,is_read,created_at FROM provider_notifications WHERE provider_id=? ORDER BY created_at DESC,id DESC LIMIT 100',[req.user.provider_id]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las notificaciones.'});}});
+app.patch('/api/provider/notifications/read',requireAuth,requireRole('provider_user'),async(req,res)=>{try{const ids=Array.isArray(req.body?.ids)?req.body.ids.map(Number).filter(id=>Number.isInteger(id)&&id>0):[];if(ids.length){await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=? AND id IN (?)',[req.user.provider_id,ids]);}else{await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=?',[req.user.provider_id]);}res.json({ok:true});}catch{res.status(500).json({error:'No se pudieron actualizar las notificaciones.'});}});
 app.get('/api/provider/events',requireAuth,requireRole('provider_user'),async(req,res)=>{
  try{
   const [rows]=await pool.query(`SELECT e.id,e.name,v.name venue,DATE_FORMAT(e.event_date,'%Y-%m-%d') date,e.status FROM event_assignments a JOIN events e ON e.id=a.event_id JOIN venues v ON v.id=e.venue_id WHERE a.provider_id=? AND a.status='assigned' ORDER BY e.event_date DESC,e.id DESC`,[req.user.provider_id]);
@@ -176,6 +179,10 @@ app.patch('/api/submissions/:id/review',requireAuth,requireRole('keepcash_admin'
   if(!rows.length){await conn.rollback();return res.status(404).json({error:'Submission not found'});}
   await conn.query('UPDATE submissions SET status=?,observations=?,reviewed_at=NOW(),reviewed_by=? WHERE id=?',[status,String(req.body.observaciones||''),req.user.id,req.params.id]);
   await conn.query('INSERT INTO submission_reviews(submission_id,reviewer_id,previous_status,new_status,observation) VALUES(?,?,?,?,?)',[req.params.id,req.user.id,rows[0].status,status,String(req.body.observaciones||'')]);
+  const [[submission]]=await conn.query('SELECT provider_id,e.name event_name FROM submissions s JOIN events e ON e.id=s.event_id WHERE s.id=?',[req.params.id]);
+  const title=status==='approved'?'Tus concesiones fueron aprobadas':'Tus concesiones requieren correcciones';
+  const message=status==='approved'?`KeepCash aprobó tus concesiones para el evento ${submission.event_name}.`:`KeepCash devolvió tus concesiones para el evento ${submission.event_name}. Observaciones: ${String(req.body.observaciones||'Sin observaciones')}`;
+  await conn.query('INSERT INTO provider_notifications(provider_id,title,message,type) VALUES(?,?,?,?)',[submission.provider_id,title,message,status==='approved'?'submission_approved':'submission_returned']);
   await conn.commit();res.json(await loadSubmission(req.params.id));
  }catch{await conn.rollback();res.status(500).json({error:'Could not review submission'});}finally{conn.release();}
 });
