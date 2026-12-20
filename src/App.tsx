@@ -6,7 +6,7 @@ import { AsistenciaDashboard } from './components/AsistenciaDashboard';
 import { NominaDashboard } from './components/NominaDashboard';
 import { ConcesionesDashboard } from './components/ConcesionesDashboard';
 import { ProveedorDashboard } from './components/ProveedorDashboard';
-import { apiRequest, KeepCashUser } from './lib/api';
+import { apiRequest, type KeepCashUser } from './lib/api';
 
 type ViewState = 'login' | 'hub' | 'asistencia' | 'nomina' | 'concesiones' | 'proveedor';
 
@@ -34,13 +34,13 @@ export function App() {
       setView(platform);
     }} onLogout={logout} />;
   } else if (effectiveView === 'proveedor') {
-    content = <ProveedorDashboard onLogout={() => setView('login')} />;
+    content = <ProveedorDashboard onLogout={logout} />;
   } else if (effectiveView === 'asistencia') {
-    content = <AsistenciaDashboard onChangePlatform={() => setView('hub')} onLogout={() => setView('login')} />;
-  } else if (view === 'nomina') {
-    content = <NominaDashboard onChangePlatform={() => setView('hub')} onLogout={() => setView('login')} />;
+    content = <AsistenciaDashboard onChangePlatform={() => setView('hub')} onLogout={logout} />;
+  } else if (effectiveView === 'nomina') {
+    content = <NominaDashboard onChangePlatform={() => setView('hub')} onLogout={logout} />;
   } else {
-    content = <ConcesionesDashboard onChangePlatform={() => setView('hub')} onLogout={() => setView('login')} />;
+    content = <ConcesionesDashboard onChangePlatform={() => setView('hub')} onLogout={logout} />;
   }
 
   return (
