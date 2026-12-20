@@ -117,45 +117,10 @@ const exportSubmission = (submission: ReviewSubmission) => {
 };
 
 
-const initialVenues: Venue[] = [
-  { id: 1, name: 'Estadio Banorte', city: 'Ciudad de México', status: 'Activo' },
-];
-
-const initialEvents: EventItem[] = [
-  {
-    id: 1,
-    name: 'Cruz Azul vs León',
-    venue: 'Estadio Banorte',
-    date: '2026-12-05',
-    status: 'En preparación',
-  },
-  {
-    id: 2,
-    name: 'Evento de demostración',
-    venue: 'Estadio Banorte',
-    date: '2026-12-12',
-    status: 'Borrador',
-  },
-];
-
-const initialProviders: Provider[] = [
-  {
-    id: 1,
-    name: 'RK',
-    contact: 'Administrador RK',
-    email: 'proveedor@rk.demo',
-    status: 'Activo',
-  },
-];
-
-const initialAssignments: Assignment[] = [
-  {
-    id: 1,
-    event: 'Cruz Azul vs León',
-    provider: 'RK',
-    status: 'Asignado',
-  },
-];
+const initialVenues: Venue[] = [];
+const initialEvents: EventItem[] = [];
+const initialProviders: Provider[] = [];
+const initialAssignments: Assignment[] = [];
 
 const navigation = [
   { id: 'resumen', label: 'Resumen', icon: LayoutDashboard },
@@ -178,7 +143,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [events, setEvents] = useState<EventItem[]>(initialEvents);
   const [providers, setProviders] = useState<Provider[]>(initialProviders);
   const [assignments, setAssignments] = useState<Assignment[]>(initialAssignments);
-  const [submissions, setSubmissions] = useState<ReviewSubmission[]>(readSubmissions);
+  const [submissions, setSubmissions] = useState<ReviewSubmission[]>([]);
   const [observations, setObservations] = useState<Record<string, string>>({});
   const [expandedConcessions, setExpandedConcessions] = useState<Record<string, boolean>>({});
   const [concessionSearch, setConcessionSearch] = useState('');
@@ -227,12 +192,12 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [form, setForm] = useState({
     name: '',
     city: '',
-    venue: 'Estadio Banorte',
+    venue: '',
     date: '',
     contact: '',
     email: '',
-    event: 'Cruz Azul vs León',
-    provider: 'RK',
+    event: '',
+    provider: '',
   });
 
   const currentSection = navigation.find(item => item.id === section);
@@ -428,10 +393,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden rounded-full bg-[#E8F8F5] px-3 py-1.5 text-[10px] font-bold text-[#13877C] sm:inline-flex">
-              <span className="mr-2 mt-1 h-1.5 w-1.5 rounded-full bg-[#16B8A6]" />
-              Entorno de demostración
-            </span>
+            <span className="hidden rounded-full bg-[#E8F8F5] px-3 py-1.5 text-[10px] font-bold text-[#13877C] sm:inline-flex">Datos conectados a MySQL</span>
             <button aria-label="Notificaciones" className="relative grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-500">
               <Bell size={17} />
               <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#16B8A6]" />
