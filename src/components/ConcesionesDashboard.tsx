@@ -154,6 +154,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const [expandedConcessions, setExpandedConcessions] = useState<Record<string, boolean>>({});
   const [concessionSearch, setConcessionSearch] = useState('');
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
+  const [venueToEdit, setVenueToEdit] = useState<Venue | null>(null);
   const [submissionToReturn, setSubmissionToReturn] = useState<string | null>(null);
 
   useEffect(() => {
@@ -176,6 +177,19 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
     window.addEventListener('focus',refresh);
     return ()=>{active=false;window.removeEventListener('focus',refresh);};
   }, []);
+
+  const editVenue = (venue: Venue) => {
+    setVenueToEdit(venue);
+    setForm({name:venue.name,city:venue.city,venue:'',date:'',contact:'',email:'',event:'',provider:''});
+    setModal(true);
+  };
+  const deleteVenue = async (venue: Venue) => {
+    if (!window.confirm(`¿Desactivar el estadio ${venue.name}? Se conservarán sus eventos e historial.`)) return;
+    try {
+      await apiRequest(`/api/admin/venues/${venue.id}`,{method:'DELETE'});
+      setVenues(old=>old.map(item=>item.id===venue.id?{...item,status:'Inactivo'}:item));
+    } catch(error) { window.alert(error instanceof Error?error.message:'No se pudo desactivar el estadio.'); }
+  };
 
   const deleteEvent = (event: EventItem) => setEventToDelete(event);
 
@@ -226,6 +240,7 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   );
 
   const openModal = () => {
+    setVenueToEdit(null);
     setForm({
       name: '',
       city: '',
@@ -247,8 +262,13 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
   const saveRecord = async () => {
     try {
       if (section === 'estadios') {
-        const item=await apiRequest<Venue>('/api/admin/venues',{method:'POST',body:JSON.stringify({name:form.name,city:form.city})});
-        setVenues(old=>[...old,item]);
+        if (venueToEdit) {
+          const item=await apiRequest<Venue>(`/api/admin/venues/${venueToEdit.id}`,{method:'PATCH',body:JSON.stringify({name:form.name,city:form.city})});
+          setVenues(old=>old.map(v=>v.id===item.id?item:v));
+        } else {
+          const item=await apiRequest<Venue>('/api/admin/venues',{method:'POST',body:JSON.stringify({name:form.name,city:form.city})});
+          setVenues(old=>[...old,item]);
+        }
       } else if (section === 'eventos') {
         const venue=venues.find(item=>item.name===form.venue);
         if(!venue) throw new Error('Selecciona un estadio válido.');
@@ -520,13 +540,19 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
 
             {section === 'estadios' && (
               <section className="overflow-hidden rounded-[20px] border border-white bg-white/90 shadow-sm">
-                {tableHead(['Estadio', 'Ciudad', 'Estado'])}
+                {tableHead(['Estadio', 'Ciudad', 'Estado', 'Acciones'])}
                 <tbody>
                   {venues.map(item => (
                     <tr key={item.id} className="border-b border-slate-100 last:border-0">
                       <td className="px-5 py-4 text-sm font-bold">{item.name}</td>
                       <td className="px-5 py-4 text-sm text-slate-500">{item.city}</td>
                       <td className="px-5 py-4">{badge(item.status)}</td>
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2">
+                          <button onClick={()=>editVenue(item)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:border-[#16B8A6] hover:text-[#13877C]">Editar</button>
+                          <button onClick={()=>deleteVenue(item)} disabled={item.status==='Inactivo'} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">Desactivar</button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -775,8 +801,8 @@ export function ConcesionesDashboard({ onChangePlatform, onLogout }: Props) {
           <div className="my-auto w-full max-w-lg rounded-[24px] bg-[#F8FAFB] p-6 shadow-2xl sm:p-8">
             <div className="mb-6 flex items-start justify-between">
               <div>
-                <p className="text-[9px] font-extrabold tracking-[.16em] text-[#159B8E]">NUEVO REGISTRO</p>
-                <h2 className="mt-2 text-xl font-semibold">{actionLabel}</h2>
+                <p className="text-[9px] font-extrabold tracking-[.16em] text-[#159B8E]">{venueToEdit ? 'EDITAR REGISTRO' : 'NUEVO REGISTRO'}</p>
+                <h2 className="mt-2 text-xl font-semibold">{venueToEdit ? 'Editar estadio' : actionLabel}</h2>
               </div>
               <button onClick={() => setModal(false)} className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-500"><X size={17} /></button>
             </div>
