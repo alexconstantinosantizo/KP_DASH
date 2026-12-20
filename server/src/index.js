@@ -39,10 +39,6 @@ async function requireAuth(req,res,next){
  }catch{res.status(500).json({error:'No se pudo validar la sesión.'});}
 }
 async function ensureBaseRecords(){
- await pool.query("INSERT INTO venues(id,name,city,status) VALUES(1,'Estadio Banorte','Ciudad de México','active') ON DUPLICATE KEY UPDATE name=VALUES(name)");
- await pool.query("INSERT INTO providers(id,name,contact_name,email,status) VALUES(1,'RK','RK','proveedores.rk@keepcash.com','active') ON DUPLICATE KEY UPDATE name=VALUES(name),email=VALUES(email)");
- await pool.query("INSERT INTO events(id,venue_id,name,event_date,status) VALUES(1,1,'Cruz Azul vs León','2026-12-05','ready') ON DUPLICATE KEY UPDATE name=VALUES(name)");
- await pool.query("INSERT INTO event_assignments(event_id,provider_id,status) VALUES(1,1,'assigned') ON DUPLICATE KEY UPDATE status=VALUES(status)");
  await pool.query(`CREATE TABLE IF NOT EXISTS auth_sessions(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,token_hash CHAR(64) NOT NULL UNIQUE,user_id BIGINT UNSIGNED NOT NULL,expires_at DATETIME NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_auth_sessions_user(user_id),CONSTRAINT fk_auth_sessions_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 }
 function mapStatus(status){return status==='approved'?'Aprobado':status==='returned'?'Corrección solicitada':'Pendiente de revisión';}
@@ -129,7 +125,7 @@ app.post('/api/submissions',requireAuth,requireRole('provider_user'),async(req,r
  const conn=await pool.getConnection();
  try{
   await conn.beginTransaction();
-  const [events]=await conn.query("SELECT e.id FROM events e JOIN event_assignments a ON a.event_id=e.id WHERE e.name=? AND a.provider_id=? AND a.status='assigned' LIMIT 1",[evento||'Cruz Azul vs León',req.user.provider_id]);
+  const [events]=await conn.query("SELECT e.id FROM events e JOIN event_assignments a ON a.event_id=e.id WHERE e.name=? AND a.provider_id=? AND a.status='assigned' LIMIT 1",[evento,req.user.provider_id]);
   if(!events.length)throw new Error('No tienes asignación para este evento.');
   const [insert]=await conn.query("INSERT INTO submissions(event_id,provider_id,submitted_by,status) VALUES(?,?,?,'pending')",[events[0].id,req.user.provider_id,req.user.id]);
   const submissionId=insert.insertId;
