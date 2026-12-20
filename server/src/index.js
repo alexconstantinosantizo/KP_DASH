@@ -111,6 +111,12 @@ app.post('/api/admin/assignments',requireAuth,requireRole('keepcash_admin'),asyn
  catch(error){res.status(400).json({error:'No se pudo guardar la asignación. Puede que ya exista.'});}
 });
 
+app.get('/api/provider/events',requireAuth,requireRole('provider_user'),async(req,res)=>{
+ try{
+  const [rows]=await pool.query(`SELECT e.id,e.name,v.name venue,DATE_FORMAT(e.event_date,'%Y-%m-%d') date,e.status FROM event_assignments a JOIN events e ON e.id=a.event_id JOIN venues v ON v.id=e.venue_id WHERE a.provider_id=? AND a.status='assigned' ORDER BY e.event_date DESC,e.id DESC`,[req.user.provider_id]);
+  res.json(rows);
+ }catch{res.status(500).json({error:'No se pudieron cargar los eventos asignados.'});}
+});
 app.get('/api/submissions',requireAuth,async(req,res)=>{
  try{
   const [rows]=req.user.role==='keepcash_admin'?await pool.query('SELECT id FROM submissions ORDER BY submitted_at DESC'):await pool.query('SELECT id FROM submissions WHERE provider_id=? ORDER BY submitted_at DESC',[req.user.provider_id]);
