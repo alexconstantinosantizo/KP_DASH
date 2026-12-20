@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { apiRequest, KeepCashUser } from '../lib/api';
 import { ArrowUpRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles } from 'lucide-react';
 
 const logo = new URL('../assets/KCCORTO.PNG', import.meta.url).href;
 
 interface LoginProps {
-  onLoginSuccess: () => void;
+  onLoginSuccess: (user: KeepCashUser) => void;
 }
 
 export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
@@ -14,14 +15,13 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const [error, setError] = useState('');
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setIsLoading(true);
-    // Prototipo visual: sustituir por la llamada a la API cuando exista autenticación.
-    window.setTimeout(() => {
-      setIsLoading(false);
-      onLoginSuccess();
-    }, 450);
+    setIsLoading(true); setError('');
+    try { const result = await apiRequest<{user:KeepCashUser}>('/api/auth/login',{method:'POST',body:JSON.stringify({email,password})}); onLoginSuccess(result.user); }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo iniciar sesión.'); }
+    finally { setIsLoading(false); }
   };
 
   return (
@@ -94,6 +94,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
+                {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
                 <div>
                   <label htmlFor="kc-email" className="mb-2 block text-xs font-bold text-slate-700">Correo electrónico</label>
                   <div className="relative">
