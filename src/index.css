@@ -218,3 +218,42 @@ body {
   background: #F1F5F9 !important;
   color: #142235 !important;
 }
+
+
+/* RK template cards: balanced contrast in both global themes. */
+[data-theme="dark"] .kc-rk-template {
+  color: #E5EDF7;
+}
+[data-theme="dark"] .kc-rk-template [class*="bg-[#F6F8F9]"],
+[data-theme="dark"] .kc-rk-template [class*="bg-[#EEF1F4]"],
+[data-theme="dark"] .kc-rk-template [class*="bg-[#E7EBEF]"] {
+  background-color: #1B2A3E !important;
+}
+[data-theme="dark"] .kc-rk-template [class*="border-[#E1E7EB]"],
+[data-theme="dark"] .kc-rk-template [class*="border-[#EEF1F4]"],
+[data-theme="dark"] .kc-rk-template [class*="border-[#DCE3E8]"] {
+  border-color: #34465D !important;
+}
+[data-theme="dark"] .kc-rk-template [class*="text-[#173B55]"],
+[data-theme="dark"] .kc-rk-template [class*="text-[#101C2C]"] {
+  color: #E5EDF7 !important;
+}
+[data-theme="dark"] .kc-rk-template [class*="text-[#64748B]"],
+[data-theme="dark"] .kc-rk-template [class*="text-[#94A3B8]"] {
+  color: #A9B8CA !important;
+}
+[data-theme="dark"] .kc-rk-template [class*="bg-[#E8F8F5]"],
+[data-theme="dark"] .kc-rk-template [class*="bg-[#DDF7F1]"] {
+  background-color: #16483F !important;
+}
+[data-theme="dark"] .kc-rk-template [class*="text-[#087F75]"] {
+  color: #65DCCB !important;
+}
+[data-theme="dark"] .kc-rk-template .kc-rk-template-location:hover {
+  background-color: #1B2B40 !important;
+  border-color: #3E8E86 !important;
+}
+[data-theme="dark"] .kc-rk-template input {
+  background-color: #101A2A !important;
+  color: #E5EDF7 !important;
+}
