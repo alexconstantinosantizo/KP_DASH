@@ -4,14 +4,12 @@ import { apiRequest, type KeepCashUser } from '../lib/api';
 import { MisConcesiones } from './MisConcesiones';
 import { RKConcessionsCatalog } from './RKConcessionsCatalog';
 import { MisEnvios } from './MisEnvios';
-import { MisBorradores } from './MisBorradores';
 import {
   LayoutDashboard,
   CalendarDays,
   Store,
   Package,
   FileClock,
-  Save,
   UserRound,
   Bell,
   ChevronRight,
@@ -31,7 +29,6 @@ type Section =
   | 'eventos'
   | 'concesiones'
   | 'envios'
-  | 'borradores'
   | 'cuenta';
 
 const menuItems = [
@@ -39,7 +36,6 @@ const menuItems = [
   { id: 'eventos' as const, label: 'Mis eventos', icon: CalendarDays },
   { id: 'concesiones' as const, label: 'Mis concesiones', icon: Store },
   { id: 'envios' as const, label: 'Mis envíos', icon: FileClock },
-  { id: 'borradores' as const, label: 'Mis borradores', icon: Save },
   { id: 'cuenta' as const, label: 'Mi cuenta', icon: UserRound },
 ];
 
@@ -50,7 +46,6 @@ export function ProveedorDashboard({
   const providerName = user.provider_name || user.full_name;
   const initials = providerName.split(/\\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
   const [section, setSection] = useState<Section>('inicio');
-  const [borradorAEditar, setBorradorAEditar] = useState<string | null>(null);
 
   const [notifications,setNotifications]=useState<Array<{id:number;title:string;message:string;type:string;is_read:boolean;created_at:string}>>([]);
   const [notificationsOpen,setNotificationsOpen]=useState(false);
@@ -85,7 +80,6 @@ export function ProveedorDashboard({
     eventos: 'Mis eventos',
     concesiones: 'Mis concesiones',
     envios: 'Mis envíos',
-    borradores: 'Mis borradores',
     cuenta: 'Mi cuenta',
   };
 
@@ -256,9 +250,7 @@ export function ProveedorDashboard({
             </section>
           )}
 
-          {section === 'concesiones' && (user.provider_name?.toLowerCase().includes('rk') || user.email.toLowerCase() === 'proveedores.rk@keepcash.com' ? <RKConcessionsCatalog /> : <MisConcesiones borradorAEditar={borradorAEditar} providerEmail={user.email} />)}
-
-          {section === 'borradores' && <MisBorradores providerEmail={user.email} onEditar={(id) => { setBorradorAEditar(id); setSection('concesiones'); }} />}
+          {section === 'concesiones' && (user.provider_name?.toLowerCase().includes('rk') || user.email.toLowerCase() === 'proveedores.rk@keepcash.com' ? <RKConcessionsCatalog /> : <MisConcesiones providerEmail={user.email} />)}
 
           {section === 'envios' && <MisEnvios />}
 
