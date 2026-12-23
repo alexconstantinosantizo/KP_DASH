@@ -170,3 +170,44 @@ body {
 [data-theme="dark"] .kc-excel-action:hover {
   background: #20534F !important;
 }
+
+
+/* Provider portal sidebar follows the selected light theme. */
+[data-theme="light"] .kc-provider-sidebar {
+  background: #FFFFFF !important;
+  color: #142235 !important;
+  border-right: 1px solid #E2E8F0;
+}
+[data-theme="light"] .kc-provider-sidebar > div:first-child {
+  border-color: #E2E8F0 !important;
+}
+[data-theme="light"] .kc-provider-sidebar > div:first-child p:first-child {
+  color: #142235 !important;
+}
+[data-theme="light"] .kc-provider-sidebar > div:first-child p:last-child,
+[data-theme="light"] .kc-provider-sidebar > div:nth-child(2) > p {
+  color: #718096 !important;
+}
+[data-theme="light"] .kc-provider-sidebar nav button:not(.bg-\\[\\#16B8A6\\]) {
+  color: #52616D !important;
+}
+[data-theme="light"] .kc-provider-sidebar nav button:not(.bg-\\[\\#16B8A6\\]):hover,
+[data-theme="light"] .kc-provider-sidebar button:hover {
+  background: #F1F5F9 !important;
+  color: #142235 !important;
+}
+[data-theme="light"] .kc-provider-sidebar > div:last-child {
+  border-color: #E2E8F0 !important;
+}
+[data-theme="light"] .kc-provider-sidebar > div:last-child > div {
+  background: #F1F5F9 !important;
+}
+[data-theme="light"] .kc-provider-sidebar > div:last-child > div p {
+  color: #64748B !important;
+}
+[data-theme="light"] .kc-provider-sidebar > div:last-child > div p.mt-1 {
+  color: #142235 !important;
+}
+[data-theme="light"] .kc-provider-sidebar > div:last-child > button {
+  color: #52616D !important;
+}
