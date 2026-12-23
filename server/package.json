@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "user:create": "node scripts/create-user.js"
+    "user:create": "node scripts/create-user.js",
+    "catalog:rk:preview": "node scripts/preview-rk-catalog-reconciliation.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
