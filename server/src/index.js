@@ -435,6 +435,38 @@ app.get('/api/admin/provider-catalog/migration-preview',requireAuth,requireRole(
   res.json({provider_id:providerId,locations_count:locations.length,historical_product_rows:rows.length,matched:rows.filter(x=>x.match_status==='exact_or_name').length,ambiguous:rows.filter(x=>x.match_status==='ambiguous').length,needs_review:rows.filter(x=>x.match_status==='needs_review').length,rows});
  }catch(error){res.status(500).json({error:'No se pudo preparar la revisión del catálogo.'});}
 });
+app.get('/api/provider/templates',requireAuth,providerContext,async(req,res)=>{
+ try{
+  await ensureRKProviderTemplates(req.providerId);
+  const [templates]=await pool.query("SELECT id,template_type,name,managed_by,status FROM provider_templates WHERE provider_id=? AND status='active' ORDER BY FIELD(template_type,'partidos','eventos','personalizada')",[req.providerId]);
+  const result=[];
+  for(const template of templates){
+   const [locations]=await pool.query(`SELECT l.id,l.display_name name,l.zone,l.location,COALESCE(tl.is_selected,0) is_selected
+    FROM provider_locations l
+    LEFT JOIN provider_template_locations tl ON tl.provider_location_id=l.id AND tl.template_id=?
+    WHERE l.provider_id=? AND l.status='active'
+    ORDER BY l.display_name`,[template.id,req.providerId]);
+   result.push({...template,locations:locations.map(item=>({...item,is_selected:Boolean(item.is_selected)}))});
+  }
+  res.json(result);
+ }catch(error){console.error('provider templates',error);res.status(500).json({error:'No se pudieron cargar las plantillas.'});}
+});
+app.patch('/api/provider/templates/:templateId/locations/:locationId',requireAuth,providerContext,async(req,res)=>{
+ const templateId=Number(req.params.templateId),locationId=Number(req.params.locationId),selected=req.body?.isSelected;
+ if(!Number.isInteger(templateId)||templateId<1||!Number.isInteger(locationId)||locationId<1||typeof selected!=='boolean')return res.status(400).json({error:'La selección de concesión no es válida.'});
+ const conn=await pool.getConnection();
+ try{
+  await conn.beginTransaction();
+  const [[template]]=await conn.query('SELECT id FROM provider_templates WHERE id=? AND provider_id=? AND status=\'active\' FOR UPDATE',[templateId,req.providerId]);
+  const [[location]]=await conn.query("SELECT id FROM provider_locations WHERE id=? AND provider_id=? AND status='active' FOR UPDATE",[locationId,req.providerId]);
+  if(!template||!location){await conn.rollback();return res.status(404).json({error:'No se encontró la plantilla o concesión.'});}
+  await conn.query(`INSERT INTO provider_template_locations(template_id,provider_location_id,is_selected)
+   VALUES(?,?,?) ON DUPLICATE KEY UPDATE is_selected=VALUES(is_selected)`,[templateId,locationId,selected]);
+  await conn.commit();
+  res.json({ok:true,templateId,locationId,isSelected:selected});
+ }catch(error){await conn.rollback();console.error('update template location',error);res.status(500).json({error:'No se pudo guardar la selección.'});}
+ finally{conn.release();}
+});
 app.get('/api/provider/locations',requireAuth,providerContext,async(req,res)=>{try{await ensureRKProviderTemplates(req.providerId);const [rows]=await pool.query("SELECT id,display_name name,zone,location,origin,status FROM provider_locations WHERE provider_id=? AND status='active' ORDER BY display_name",[req.providerId]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las concesiones asignadas.'});}});
 app.get('/api/provider/notifications',requireAuth,providerContext,async(req,res)=>{try{const [rows]=await pool.query('SELECT id,title,message,type,is_read,created_at FROM provider_notifications WHERE provider_id=? ORDER BY created_at DESC,id DESC LIMIT 100',[req.providerId]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las notificaciones.'});}});
 app.patch('/api/provider/notifications/read',requireAuth,providerContext,async(req,res)=>{try{const ids=Array.isArray(req.body?.ids)?req.body.ids.map(Number).filter(id=>Number.isInteger(id)&&id>0):[];if(ids.length){await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=? AND id IN (?)',[req.providerId,ids]);}else{await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=?',[req.providerId]);}res.json({ok:true});}catch{res.status(500).json({error:'No se pudieron actualizar las notificaciones.'});}});
