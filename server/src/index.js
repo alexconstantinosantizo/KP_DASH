@@ -38,6 +38,102 @@ async function requireAuth(req,res,next){
   req.user=rows[0];next();
  }catch{res.status(500).json({error:'No se pudo validar la sesión.'});}
 }
+
+async function ensureColumn(table,column,definition){
+ const [rows]=await pool.query('SELECT COUNT(*) total FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',[table,column]);
+ if(!Number(rows[0].total))await pool.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+async function ensureForeignKey(table,constraint,ddl){
+ const [rows]=await pool.query('SELECT COUNT(*) total FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME=? AND CONSTRAINT_NAME=?',[table,constraint]);
+ if(!Number(rows[0].total))await pool.query(ddl);
+}
+async function ensureRKTemplateAndEventSchema(){
+ // Product master: one shared record can be assigned to many concessions.
+ // Exclusive products must identify their sole owning concession; API validation enforces cardinality.
+ await ensureColumn('provider_catalog_products','product_scope',"ENUM('shared','exclusive') NOT NULL DEFAULT 'exclusive'");
+ await ensureColumn('provider_catalog_products','owner_location_id','BIGINT UNSIGNED NULL');
+ await ensureForeignKey('provider_catalog_products','fk_provider_catalog_owner_location',
+  'ALTER TABLE provider_catalog_products ADD CONSTRAINT fk_provider_catalog_owner_location FOREIGN KEY(owner_location_id) REFERENCES provider_locations(id) ON DELETE SET NULL');
+ await pool.query("CREATE INDEX idx_provider_catalog_scope_owner ON provider_catalog_products(provider_id,product_scope,owner_location_id)");
+
+ await pool.query(`CREATE TABLE IF NOT EXISTS provider_templates(
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  provider_id BIGINT UNSIGNED NOT NULL,
+  template_type ENUM('partidos','eventos','personalizada') NOT NULL,
+  name VARCHAR(160) NOT NULL,
+  managed_by ENUM('keepcash','provider') NOT NULL,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_provider_template_type(provider_id,template_type),
+  INDEX idx_provider_templates_provider(provider_id,status),
+  CONSTRAINT fk_provider_templates_provider FOREIGN KEY(provider_id) REFERENCES providers(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS provider_template_locations(
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  template_id BIGINT UNSIGNED NOT NULL,
+  provider_location_id BIGINT UNSIGNED NOT NULL,
+  is_selected BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_template_location(template_id,provider_location_id),
+  CONSTRAINT fk_template_locations_template FOREIGN KEY(template_id) REFERENCES provider_templates(id) ON DELETE CASCADE,
+  CONSTRAINT fk_template_locations_location FOREIGN KEY(provider_location_id) REFERENCES provider_locations(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS provider_template_products(
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  template_id BIGINT UNSIGNED NOT NULL,
+  provider_location_id BIGINT UNSIGNED NOT NULL,
+  catalog_product_id BIGINT UNSIGNED NOT NULL,
+  is_selected BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_template_location_product(template_id,provider_location_id,catalog_product_id),
+  INDEX idx_template_products_product(catalog_product_id),
+  CONSTRAINT fk_template_products_template FOREIGN KEY(template_id) REFERENCES provider_templates(id) ON DELETE CASCADE,
+  CONSTRAINT fk_template_products_location FOREIGN KEY(provider_location_id) REFERENCES provider_locations(id) ON DELETE CASCADE,
+  CONSTRAINT fk_template_products_catalog FOREIGN KEY(catalog_product_id) REFERENCES provider_catalog_products(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS provider_event_configs(
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  provider_id BIGINT UNSIGNED NOT NULL,
+  event_id BIGINT UNSIGNED NOT NULL,
+  template_id BIGINT UNSIGNED NULL,
+  status ENUM('active','submitted','inactive') NOT NULL DEFAULT 'active',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_provider_event_config(provider_id,event_id),
+  CONSTRAINT fk_event_configs_provider FOREIGN KEY(provider_id) REFERENCES providers(id) ON DELETE CASCADE,
+  CONSTRAINT fk_event_configs_event FOREIGN KEY(event_id) REFERENCES events(id) ON DELETE CASCADE,
+  CONSTRAINT fk_event_configs_template FOREIGN KEY(template_id) REFERENCES provider_templates(id) ON DELETE SET NULL
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS provider_event_locations(
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  event_config_id BIGINT UNSIGNED NOT NULL,
+  provider_location_id BIGINT UNSIGNED NOT NULL,
+  is_selected BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_event_config_location(event_config_id,provider_location_id),
+  CONSTRAINT fk_event_locations_config FOREIGN KEY(event_config_id) REFERENCES provider_event_configs(id) ON DELETE CASCADE,
+  CONSTRAINT fk_event_locations_location FOREIGN KEY(provider_location_id) REFERENCES provider_locations(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS provider_event_products(
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  event_config_id BIGINT UNSIGNED NOT NULL,
+  provider_location_id BIGINT UNSIGNED NOT NULL,
+  catalog_product_id BIGINT UNSIGNED NOT NULL,
+  is_available BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_event_config_location_product(event_config_id,provider_location_id,catalog_product_id),
+  INDEX idx_event_products_catalog(catalog_product_id),
+  CONSTRAINT fk_event_products_config FOREIGN KEY(event_config_id) REFERENCES provider_event_configs(id) ON DELETE CASCADE,
+  CONSTRAINT fk_event_products_location FOREIGN KEY(provider_location_id) REFERENCES provider_locations(id) ON DELETE CASCADE,
+  CONSTRAINT fk_event_products_catalog FOREIGN KEY(catalog_product_id) REFERENCES provider_catalog_products(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+}
+
 async function ensureBaseRecords(){
  await pool.query(`CREATE TABLE IF NOT EXISTS provider_notifications(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,provider_id BIGINT UNSIGNED NOT NULL,title VARCHAR(180) NOT NULL,message TEXT NOT NULL,type ENUM('event_assigned','submission_approved','submission_returned') NOT NULL,is_read BOOLEAN NOT NULL DEFAULT FALSE,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_provider_notifications(provider_id,is_read,created_at),CONSTRAINT fk_provider_notifications_provider FOREIGN KEY(provider_id) REFERENCES providers(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
  await pool.query(`CREATE TABLE IF NOT EXISTS auth_sessions(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,token_hash CHAR(64) NOT NULL UNIQUE,user_id BIGINT UNSIGNED NOT NULL,expires_at DATETIME NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_auth_sessions_user(user_id),CONSTRAINT fk_auth_sessions_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
@@ -89,6 +185,8 @@ async function ensureBaseRecords(){
   CONSTRAINT fk_provider_location_products_location FOREIGN KEY(provider_location_id) REFERENCES provider_locations(id) ON DELETE CASCADE,
   CONSTRAINT fk_provider_location_products_catalog FOREIGN KEY(catalog_product_id) REFERENCES provider_catalog_products(id) ON DELETE CASCADE
  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+ await ensureRKTemplateAndEventSchema();
+
 }
 
 const RK_BANORTE_CANONICAL_LOCATIONS =[
