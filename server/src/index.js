@@ -43,6 +43,10 @@ async function ensureColumn(table,column,definition){
  const [rows]=await pool.query('SELECT COUNT(*) total FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',[table,column]);
  if(!Number(rows[0].total))await pool.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
 }
+async function ensureIndex(table,indexName,ddl){
+ const [rows]=await pool.query('SELECT COUNT(*) total FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND INDEX_NAME=?',[table,indexName]);
+ if(!Number(rows[0].total))await pool.query(ddl);
+}
 async function ensureForeignKey(table,constraint,ddl){
  const [rows]=await pool.query('SELECT COUNT(*) total FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME=? AND CONSTRAINT_NAME=?',[table,constraint]);
  if(!Number(rows[0].total))await pool.query(ddl);
@@ -54,7 +58,7 @@ async function ensureRKTemplateAndEventSchema(){
  await ensureColumn('provider_catalog_products','owner_location_id','BIGINT UNSIGNED NULL');
  await ensureForeignKey('provider_catalog_products','fk_provider_catalog_owner_location',
   'ALTER TABLE provider_catalog_products ADD CONSTRAINT fk_provider_catalog_owner_location FOREIGN KEY(owner_location_id) REFERENCES provider_locations(id) ON DELETE SET NULL');
- await pool.query("CREATE INDEX idx_provider_catalog_scope_owner ON provider_catalog_products(provider_id,product_scope,owner_location_id)");
+ await ensureIndex("provider_catalog_products","idx_provider_catalog_scope_owner","CREATE INDEX idx_provider_catalog_scope_owner ON provider_catalog_products(provider_id,product_scope,owner_location_id)");
 
  await pool.query(`CREATE TABLE IF NOT EXISTS provider_templates(
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
