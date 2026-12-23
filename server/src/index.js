@@ -467,6 +467,44 @@ app.patch('/api/provider/templates/:templateId/locations/:locationId',requireAut
  }catch(error){await conn.rollback();console.error('update template location',error);res.status(500).json({error:'No se pudo guardar la selección.'});}
  finally{conn.release();}
 });
+app.get('/api/provider/templates/:templateId/locations/:locationId/products',requireAuth,providerContext,async(req,res)=>{
+ try{
+  const templateId=Number(req.params.templateId),locationId=Number(req.params.locationId);
+  if(!Number.isInteger(templateId)||templateId<1||!Number.isInteger(locationId)||locationId<1)return res.status(400).json({error:'La plantilla o concesión no es válida.'});
+  const [[template]]=await pool.query("SELECT id FROM provider_templates WHERE id=? AND provider_id=? AND status='active'",[templateId,req.providerId]);
+  const [[location]]=await pool.query("SELECT id FROM provider_locations WHERE id=? AND provider_id=? AND status='active'",[locationId,req.providerId]);
+  if(!template||!location)return res.status(404).json({error:'No se encontró la plantilla o concesión.'});
+  const [rows]=await pool.query(`SELECT p.id,p.name,p.description,p.price,p.original_price,p.factor,p.category,p.product_type,p.ean,p.product_scope,
+    COALESCE(tp.is_selected,0) is_selected
+   FROM provider_location_products lp
+   JOIN provider_catalog_products p ON p.id=lp.catalog_product_id AND p.provider_id=?
+   LEFT JOIN provider_template_products tp ON tp.template_id=? AND tp.provider_location_id=lp.provider_location_id AND tp.catalog_product_id=p.id
+   WHERE lp.provider_location_id=? AND lp.status='active' AND p.status='active'
+   ORDER BY p.name`,[req.providerId,templateId,locationId]);
+  res.json(rows.map(item=>({...item,is_selected:Boolean(item.is_selected)})));
+ }catch(error){console.error('provider template products',error);res.status(500).json({error:'No se pudieron cargar los productos de la concesión.'});}
+});
+app.patch('/api/provider/templates/:templateId/locations/:locationId/products/:productId',requireAuth,providerContext,async(req,res)=>{
+ const templateId=Number(req.params.templateId),locationId=Number(req.params.locationId),productId=Number(req.params.productId),selected=req.body?.isSelected;
+ if(!Number.isInteger(templateId)||templateId<1||!Number.isInteger(locationId)||locationId<1||!Number.isInteger(productId)||productId<1||typeof selected!=='boolean')return res.status(400).json({error:'La selección del producto no es válida.'});
+ const conn=await pool.getConnection();
+ try{
+  await conn.beginTransaction();
+  const [[template]]=await conn.query("SELECT id FROM provider_templates WHERE id=? AND provider_id=? AND status='active' FOR UPDATE",[templateId,req.providerId]);
+  const [[location]]=await conn.query("SELECT id FROM provider_locations WHERE id=? AND provider_id=? AND status='active' FOR UPDATE",[locationId,req.providerId]);
+  const [[product]]=await conn.query(`SELECT p.id FROM provider_catalog_products p
+   JOIN provider_location_products lp ON lp.catalog_product_id=p.id AND lp.provider_location_id=? AND lp.status='active'
+   WHERE p.id=? AND p.provider_id=? AND p.status='active' FOR UPDATE`,[locationId,productId,req.providerId]);
+  if(!template||!location||!product){await conn.rollback();return res.status(404).json({error:'No se encontró la plantilla, concesión o producto asignado.'});}
+  const [[templateLocation]]=await conn.query('SELECT is_selected FROM provider_template_locations WHERE template_id=? AND provider_location_id=? FOR UPDATE',[templateId,locationId]);
+  if(!templateLocation?.is_selected){await conn.rollback();return res.status(409).json({error:'Primero incluye esta concesión en la plantilla.'});}
+  await conn.query(`INSERT INTO provider_template_products(template_id,provider_location_id,catalog_product_id,is_selected)
+   VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE is_selected=VALUES(is_selected)`,[templateId,locationId,productId,selected]);
+  await conn.commit();
+  res.json({ok:true,templateId,locationId,productId,isSelected:selected});
+ }catch(error){await conn.rollback();console.error('update template product',error);res.status(500).json({error:'No se pudo guardar la selección del producto.'});}
+ finally{conn.release();}
+});
 app.get('/api/provider/locations',requireAuth,providerContext,async(req,res)=>{try{await ensureRKProviderTemplates(req.providerId);const [rows]=await pool.query("SELECT id,display_name name,zone,location,origin,status FROM provider_locations WHERE provider_id=? AND status='active' ORDER BY display_name",[req.providerId]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las concesiones asignadas.'});}});
 app.get('/api/provider/notifications',requireAuth,providerContext,async(req,res)=>{try{const [rows]=await pool.query('SELECT id,title,message,type,is_read,created_at FROM provider_notifications WHERE provider_id=? ORDER BY created_at DESC,id DESC LIMIT 100',[req.providerId]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las notificaciones.'});}});
 app.patch('/api/provider/notifications/read',requireAuth,providerContext,async(req,res)=>{try{const ids=Array.isArray(req.body?.ids)?req.body.ids.map(Number).filter(id=>Number.isInteger(id)&&id>0):[];if(ids.length){await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=? AND id IN (?)',[req.providerId,ids]);}else{await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=?',[req.providerId]);}res.json({ok:true});}catch{res.status(500).json({error:'No se pudieron actualizar las notificaciones.'});}});
