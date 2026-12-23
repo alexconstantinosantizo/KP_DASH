@@ -82,7 +82,7 @@ export function RKConcessionsCatalog() {
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#E8F8F5] text-[#087F75]"><Store size={20} /></span>
                     <div className="min-w-0">
                       <h3 className="font-bold leading-6 text-[#173B55]">{item.name}</h3>
-                      <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-[#64748B]"><MapPin size={14} className="mt-0.5 shrink-0" />{details || 'Ubicación pendiente de definir'}</p>
+                      {details && <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-[#64748B]"><MapPin size={14} className="mt-0.5 shrink-0" />{details}</p>}
                     </div>
                   </div>
                 </article>
