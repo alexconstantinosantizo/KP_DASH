@@ -41,6 +41,22 @@ async function requireAuth(req,res,next){
 async function ensureBaseRecords(){
  await pool.query(`CREATE TABLE IF NOT EXISTS provider_notifications(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,provider_id BIGINT UNSIGNED NOT NULL,title VARCHAR(180) NOT NULL,message TEXT NOT NULL,type ENUM('event_assigned','submission_approved','submission_returned') NOT NULL,is_read BOOLEAN NOT NULL DEFAULT FALSE,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_provider_notifications(provider_id,is_read,created_at),CONSTRAINT fk_provider_notifications_provider FOREIGN KEY(provider_id) REFERENCES providers(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
  await pool.query(`CREATE TABLE IF NOT EXISTS auth_sessions(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,token_hash CHAR(64) NOT NULL UNIQUE,user_id BIGINT UNSIGNED NOT NULL,expires_at DATETIME NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_auth_sessions_user(user_id),CONSTRAINT fk_auth_sessions_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS provider_locations(
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  provider_id BIGINT UNSIGNED NOT NULL,
+  venue_id BIGINT UNSIGNED NOT NULL,
+  display_name VARCHAR(220) NOT NULL,
+  zone VARCHAR(120) NOT NULL DEFAULT '',
+  location VARCHAR(180) NOT NULL DEFAULT '',
+  origin ENUM('keepcash','provider') NOT NULL DEFAULT 'keepcash',
+  status ENUM('active','inactive','pending') NOT NULL DEFAULT 'active',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_provider_venue_location(provider_id,venue_id,display_name),
+  INDEX idx_provider_locations(provider_id,venue_id,status),
+  CONSTRAINT fk_provider_locations_provider FOREIGN KEY(provider_id) REFERENCES providers(id),
+  CONSTRAINT fk_provider_locations_venue FOREIGN KEY(venue_id) REFERENCES venues(id)
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 }
 async function providerContext(req,res,next){
  if(req.user.role==='provider_user'){req.providerId=req.user.provider_id;return next();}
