@@ -258,7 +258,7 @@ export function ProveedorDashboard({
 
           {section === 'catalogo' && (user.provider_name?.toLowerCase().includes('rk') || user.email.toLowerCase() === 'proveedores.rk@keepcash.com' ? <RKMasterCatalog /> : <MisEnvios />)}
 
-          {section === 'envios' && <MisEnvios />
+          {section === 'envios' && <MisEnvios />}
 
           {section === 'cuenta' && (
             <section className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
