@@ -119,7 +119,7 @@ export function RKConcessionsCatalog() {
   if (loading) return <div className="rounded-2xl border border-[#E5E9ED] bg-white p-8 text-sm text-[#64748B]">Cargando plantillas…</div>;
 
   return (
-    <section className="space-y-6">
+    <section className="kc-rk-template space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#087F75]"><Settings2 size={17} /> CONFIGURACIÓN DE RK</div>
@@ -148,15 +148,13 @@ export function RKConcessionsCatalog() {
             {filteredLocations.map(item => {
               const details = [item.zone, item.location].filter(value => value?.trim()).join(' · ');
               const saving = savingId === item.id;
-              return <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E1E7EB] bg-white p-4">
+              return <article key={item.id} role="button" tabIndex={0} aria-expanded={expandedLocationId===item.id} onClick={() => { if(item.is_selected) void openProducts(item); }} onKeyDown={event => { if((event.key==="Enter"||event.key===" ")&&item.is_selected){event.preventDefault();void openProducts(item);} }} className="kc-rk-template-location flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E1E7EB] bg-white p-4 transition hover:border-[#16B8A6] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#16B8A6]">
                 <div className="flex min-w-0 items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#E8F8F5] text-[#087F75]"><Store size={18}/></span><div className="min-w-0"><h4 className="font-semibold text-[#173B55]">{item.name}</h4>{details && <p className="mt-1 text-xs text-[#64748B]">{details}</p>}</div></div>
-                <button type="button" role="switch" aria-checked={item.is_selected} aria-label={`${item.is_selected ? 'Quitar' : 'Incluir'} ${item.name}`} disabled={savingId !== null} onClick={() => void toggleLocation(item)} className={`inline-flex min-w-28 items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${item.is_selected ? 'bg-[#DDF7F1] text-[#087F75]' : 'bg-[#EEF1F4] text-[#64748B]'}`}>
+                <button type="button" role="switch" aria-checked={item.is_selected} aria-label={`${item.is_selected ? 'Quitar' : 'Incluir'} ${item.name}`} disabled={savingId !== null} onClick={event => { event.stopPropagation(); void toggleLocation(item); }} className={`inline-flex min-w-28 items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${item.is_selected ? 'bg-[#DDF7F1] text-[#087F75]' : 'bg-[#EEF1F4] text-[#64748B]'}`}>
                   {item.is_selected ? <><Check size={14}/> Incluida</> : 'No incluida'}{saving && '…'}
                 </button>
                 <div className="w-full border-t border-[#EEF1F4] pt-3">
-                  <button type="button" disabled={!item.is_selected} onClick={() => void openProducts(item)} className="text-xs font-bold text-[#087F75] hover:underline disabled:cursor-not-allowed disabled:text-[#A0AAB4]">
-                    {expandedLocationId===item.id?'Ocultar productos':'Ver productos y selección'}
-                  </button>
+                  <p className="text-xs font-semibold text-[#087F75]">{expandedLocationId===item.id?'Productos visibles · pulsa para ocultar':'Pulsa la concesión para ver sus productos'}</p>
                   {expandedLocationId===item.id && (() => {
                     const key=productKey(activeTemplate.id,item.id),products=productsByLocation[key]||[];
                     return <div className="mt-3 space-y-2">
