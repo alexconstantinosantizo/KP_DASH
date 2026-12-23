@@ -256,6 +256,27 @@ app.patch('/api/admin/provider-accounts/:id/password',requireAuth,requireRole('k
   res.json({ok:true});
  }catch{res.status(500).json({error:'No se pudo restablecer la contraseña.'});}
 });
+app.get('/api/admin/provider-catalog/migration-preview',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
+ try{
+  const providerId=Number(req.query.providerId)||0;
+  if(!providerId)return res.status(400).json({error:'Selecciona un proveedor.'});
+  const [locations]=await pool.query("SELECT id,venue_id,display_name,zone,location FROM provider_locations WHERE provider_id=? ORDER BY display_name",[providerId]);
+  const [historical]=await pool.query(`SELECT s.provider_id,e.venue_id,v.name venue_name,c.zone,c.location,c.name concession_name,p.name product_name,p.description,p.price,p.original_price,p.factor,p.category,p.product_type,p.ean,COUNT(*) appearances,MAX(s.submitted_at) last_seen
+   FROM submissions s JOIN events e ON e.id=s.event_id JOIN venues v ON v.id=e.venue_id
+   JOIN concessions c ON c.submission_id=s.id JOIN products p ON p.concession_id=c.id
+   WHERE s.provider_id=? GROUP BY s.provider_id,e.venue_id,v.name,c.zone,c.location,c.name,p.name,p.description,p.price,p.original_price,p.factor,p.category,p.product_type,p.ean
+   ORDER BY v.name,c.zone,c.location,c.name,p.name LIMIT 1000`,[providerId]);
+  const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const indexed=locations.map(item=>({...item,key:norm([item.zone,item.location,item.display_name].filter(Boolean).join(' ')),nameKey:norm(item.display_name)}));
+  const rows=historical.map(item=>{
+   const full=norm([item.zone,item.location,item.concession_name].filter(Boolean).join(' '));
+   const name=norm(item.concession_name);
+   const matches=indexed.filter(loc=>loc.venue_id===item.venue_id&&(loc.key===full||loc.nameKey===name));
+   return {...item,matched_location_id:matches.length===1?matches[0].id:null,match_status:matches.length===1?'exact_or_name':matches.length>1?'ambiguous':'needs_review'};
+  });
+  res.json({provider_id:providerId,locations_count:locations.length,historical_product_rows:rows.length,matched:rows.filter(x=>x.match_status==='exact_or_name').length,ambiguous:rows.filter(x=>x.match_status==='ambiguous').length,needs_review:rows.filter(x=>x.match_status==='needs_review').length,rows});
+ }catch(error){res.status(500).json({error:'No se pudo preparar la revisión del catálogo.'});}
+});
 app.get('/api/provider/locations',requireAuth,providerContext,async(req,res)=>{try{const [rows]=await pool.query("SELECT id,display_name name,zone,location,origin,status FROM provider_locations WHERE provider_id=? AND status='active' ORDER BY display_name",[req.providerId]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las concesiones asignadas.'});}});
 app.get('/api/provider/notifications',requireAuth,providerContext,async(req,res)=>{try{const [rows]=await pool.query('SELECT id,title,message,type,is_read,created_at FROM provider_notifications WHERE provider_id=? ORDER BY created_at DESC,id DESC LIMIT 100',[req.providerId]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las notificaciones.'});}});
 app.patch('/api/provider/notifications/read',requireAuth,providerContext,async(req,res)=>{try{const ids=Array.isArray(req.body?.ids)?req.body.ids.map(Number).filter(id=>Number.isInteger(id)&&id>0):[];if(ids.length){await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=? AND id IN (?)',[req.providerId,ids]);}else{await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=?',[req.providerId]);}res.json({ok:true});}catch{res.status(500).json({error:'No se pudieron actualizar las notificaciones.'});}});
