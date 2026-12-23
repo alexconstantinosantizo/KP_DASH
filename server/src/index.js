@@ -435,6 +435,20 @@ app.get('/api/admin/provider-catalog/migration-preview',requireAuth,requireRole(
   res.json({provider_id:providerId,locations_count:locations.length,historical_product_rows:rows.length,matched:rows.filter(x=>x.match_status==='exact_or_name').length,ambiguous:rows.filter(x=>x.match_status==='ambiguous').length,needs_review:rows.filter(x=>x.match_status==='needs_review').length,rows});
  }catch(error){res.status(500).json({error:'No se pudo preparar la revisión del catálogo.'});}
 });
+app.get('/api/provider/catalog',requireAuth,providerContext,async(req,res)=>{
+ try{
+  const [rows]=await pool.query(`SELECT p.id,p.name,p.description,p.price,p.original_price,p.factor,p.category,p.product_type,p.product_scope,p.status,
+    COUNT(DISTINCT CASE WHEN lp.status='active' AND l.status='active' THEN l.id END) location_count,
+    GROUP_CONCAT(DISTINCT CASE WHEN lp.status='active' AND l.status='active' THEN l.display_name END ORDER BY l.display_name SEPARATOR '||') locations
+   FROM provider_catalog_products p
+   LEFT JOIN provider_location_products lp ON lp.catalog_product_id=p.id
+   LEFT JOIN provider_locations l ON l.id=lp.provider_location_id AND l.provider_id=p.provider_id
+   WHERE p.provider_id=? AND p.status='active'
+   GROUP BY p.id
+   ORDER BY p.product_scope,p.name`,[req.providerId]);
+  res.json(rows.map(row=>({...row,locations:row.locations?row.locations.split('||'):[]})));
+ }catch(error){console.error('provider master catalog',error);res.status(500).json({error:'No se pudo cargar el catálogo maestro.'});}
+});
 app.get('/api/provider/templates',requireAuth,providerContext,async(req,res)=>{
  try{
   await ensureRKProviderTemplates(req.providerId);
