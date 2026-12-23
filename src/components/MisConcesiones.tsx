@@ -407,8 +407,8 @@ export function MisConcesiones({ borradorAEditar, providerEmail }: { borradorAEd
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#E8F8F5] text-[#087F75]"><Store size={19} /></span>
                 <div>
-                  <h2 className="font-bold text-[#173B55]">{'Concesión ' + (index + 1) + (item.datos.concesion ? ' · ' + item.datos.concesion : '')}</h2>
-                  <p className="mt-1 text-xs text-[#64748B]">{item.productos.length} producto(s) · Datos generales de la concesión</p>
+                  <h2 className="font-bold text-[#173B55]">{[item.datos.zona, item.datos.ubicacion, item.datos.concesion].filter((valor) => valor?.trim()).join(' · ') || 'Ubicación pendiente de definir'}</h2>
+                  <p className="mt-1 text-xs text-[#64748B]">{item.productos.length} producto(s) · Zona y ubicación de la concesión</p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
