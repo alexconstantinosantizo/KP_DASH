@@ -435,6 +435,22 @@ app.get('/api/admin/provider-catalog/migration-preview',requireAuth,requireRole(
   res.json({provider_id:providerId,locations_count:locations.length,historical_product_rows:rows.length,matched:rows.filter(x=>x.match_status==='exact_or_name').length,ambiguous:rows.filter(x=>x.match_status==='ambiguous').length,needs_review:rows.filter(x=>x.match_status==='needs_review').length,rows});
  }catch(error){res.status(500).json({error:'No se pudo preparar la revisión del catálogo.'});}
 });
+app.patch('/api/provider/catalog/:id',requireAuth,providerContext,async(req,res)=>{
+ const id=Number(req.params.id);
+ const price=req.body?.price===null?null:Number(req.body?.price);
+ const factor=req.body?.factor===null?null:Number(req.body?.factor);
+ if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Producto inválido.'});
+ if(req.body?.price!==null&&(!Number.isFinite(price)||price<0))return res.status(400).json({error:'El precio debe ser un número mayor o igual a cero.'});
+ if(req.body?.factor!==null&&(!Number.isFinite(factor)||factor<0))return res.status(400).json({error:'El factor debe ser un número mayor o igual a cero.'});
+ try{
+  const [result]=await pool.query('UPDATE provider_catalog_products SET price=?,factor=? WHERE id=? AND provider_id=? AND status=\'active\'',[price,factor,id,req.providerId]);
+  if(!result.affectedRows){
+   const [rows]=await pool.query('SELECT id FROM provider_catalog_products WHERE id=? AND provider_id=? AND status=\'active\'',[id,req.providerId]);
+   if(!rows.length)return res.status(404).json({error:'No se encontró el producto.'});
+  }
+  res.json({ok:true,id,price,factor,scope:'master'});
+ }catch(error){console.error('update provider master product',error);res.status(500).json({error:'No se pudo actualizar el producto.'});}
+});
 app.get('/api/provider/catalog',requireAuth,providerContext,async(req,res)=>{
  try{
   const [rows]=await pool.query(`SELECT p.id,p.name,p.description,p.price,p.original_price,p.factor,p.category,p.product_type,p.product_scope,p.status,
