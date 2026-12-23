@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { apiRequest, type KeepCashUser } from '../lib/api';
 import { MisConcesiones } from './MisConcesiones';
 import { RKConcessionsCatalog } from './RKConcessionsCatalog';
+import { RKMasterCatalog } from './RKMasterCatalog';
 import { MisEnvios } from './MisEnvios';
 import {
   LayoutDashboard,
@@ -28,6 +29,7 @@ type Section =
   | 'inicio'
   | 'eventos'
   | 'concesiones'
+  | 'catalogo'
   | 'envios'
   | 'cuenta';
 
@@ -35,6 +37,7 @@ const menuItems = [
   { id: 'inicio' as const, label: 'Inicio', icon: LayoutDashboard },
   { id: 'eventos' as const, label: 'Mis eventos', icon: CalendarDays },
   { id: 'concesiones' as const, label: 'Mis concesiones', icon: Store },
+  { id: 'catalogo' as const, label: 'Catálogo maestro', icon: Package },
   { id: 'envios' as const, label: 'Mis envíos', icon: FileClock },
   { id: 'cuenta' as const, label: 'Mi cuenta', icon: UserRound },
 ];
@@ -79,6 +82,7 @@ export function ProveedorDashboard({
     inicio: 'Resumen general',
     eventos: 'Mis eventos',
     concesiones: 'Mis concesiones',
+    catalogo: 'Catálogo maestro',
     envios: 'Mis envíos',
     cuenta: 'Mi cuenta',
   };
@@ -252,7 +256,9 @@ export function ProveedorDashboard({
 
           {section === 'concesiones' && (user.provider_name?.toLowerCase().includes('rk') || user.email.toLowerCase() === 'proveedores.rk@keepcash.com' ? <RKConcessionsCatalog /> : <MisConcesiones providerEmail={user.email} />)}
 
-          {section === 'envios' && <MisEnvios />}
+          {section === 'catalogo' && (user.provider_name?.toLowerCase().includes('rk') || user.email.toLowerCase() === 'proveedores.rk@keepcash.com' ? <RKMasterCatalog /> : <MisEnvios />)}
+
+          {section === 'envios' && <MisEnvios />
 
           {section === 'cuenta' && (
             <section className="rounded-2xl border border-[#E5E9ED] bg-white p-6">
