@@ -138,6 +138,27 @@ async function ensureRKTemplateAndEventSchema(){
  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 }
 
+async function ensureRKProviderTemplates(providerId){
+ const [[provider]]=await pool.query("SELECT id FROM providers WHERE id=? AND UPPER(name)='RK' AND status='active' LIMIT 1",[providerId]);
+ if(!provider)return;
+ const conn=await pool.getConnection();
+ try{
+  await conn.beginTransaction();
+  await conn.query("INSERT IGNORE INTO provider_templates(provider_id,template_type,name,managed_by,status) VALUES(?,'partidos','Plantilla Partidos','keepcash','active'),(?,'eventos','Plantilla Eventos','keepcash','active'),(?,'personalizada','Plantilla Personalizada','provider','active')",[providerId,providerId,providerId]);
+  // Both official templates begin with the same active concession base.
+  // INSERT IGNORE preserves any choices already made in either template.
+  await conn.query(`INSERT IGNORE INTO provider_template_locations(template_id,provider_location_id,is_selected)
+   SELECT t.id,l.id,TRUE
+   FROM provider_templates t
+   JOIN provider_locations l ON l.provider_id=t.provider_id AND l.status='active'
+   WHERE t.provider_id=? AND t.template_type IN ('partidos','eventos')`,[providerId]);
+  await conn.commit();
+ }catch(error){
+  await conn.rollback();
+  throw error;
+ }finally{conn.release();}
+}
+
 async function ensureBaseRecords(){
  await pool.query(`CREATE TABLE IF NOT EXISTS provider_notifications(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,provider_id BIGINT UNSIGNED NOT NULL,title VARCHAR(180) NOT NULL,message TEXT NOT NULL,type ENUM('event_assigned','submission_approved','submission_returned') NOT NULL,is_read BOOLEAN NOT NULL DEFAULT FALSE,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_provider_notifications(provider_id,is_read,created_at),CONSTRAINT fk_provider_notifications_provider FOREIGN KEY(provider_id) REFERENCES providers(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
  await pool.query(`CREATE TABLE IF NOT EXISTS auth_sessions(id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,token_hash CHAR(64) NOT NULL UNIQUE,user_id BIGINT UNSIGNED NOT NULL,expires_at DATETIME NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_auth_sessions_user(user_id),CONSTRAINT fk_auth_sessions_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
@@ -414,7 +435,7 @@ app.get('/api/admin/provider-catalog/migration-preview',requireAuth,requireRole(
   res.json({provider_id:providerId,locations_count:locations.length,historical_product_rows:rows.length,matched:rows.filter(x=>x.match_status==='exact_or_name').length,ambiguous:rows.filter(x=>x.match_status==='ambiguous').length,needs_review:rows.filter(x=>x.match_status==='needs_review').length,rows});
  }catch(error){res.status(500).json({error:'No se pudo preparar la revisión del catálogo.'});}
 });
-app.get('/api/provider/locations',requireAuth,providerContext,async(req,res)=>{try{const [rows]=await pool.query("SELECT id,display_name name,zone,location,origin,status FROM provider_locations WHERE provider_id=? AND status='active' ORDER BY display_name",[req.providerId]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las concesiones asignadas.'});}});
+app.get('/api/provider/locations',requireAuth,providerContext,async(req,res)=>{try{await ensureRKProviderTemplates(req.providerId);const [rows]=await pool.query("SELECT id,display_name name,zone,location,origin,status FROM provider_locations WHERE provider_id=? AND status='active' ORDER BY display_name",[req.providerId]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las concesiones asignadas.'});}});
 app.get('/api/provider/notifications',requireAuth,providerContext,async(req,res)=>{try{const [rows]=await pool.query('SELECT id,title,message,type,is_read,created_at FROM provider_notifications WHERE provider_id=? ORDER BY created_at DESC,id DESC LIMIT 100',[req.providerId]);res.json(rows);}catch{res.status(500).json({error:'No se pudieron cargar las notificaciones.'});}});
 app.patch('/api/provider/notifications/read',requireAuth,providerContext,async(req,res)=>{try{const ids=Array.isArray(req.body?.ids)?req.body.ids.map(Number).filter(id=>Number.isInteger(id)&&id>0):[];if(ids.length){await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=? AND id IN (?)',[req.providerId,ids]);}else{await pool.query('UPDATE provider_notifications SET is_read=TRUE WHERE provider_id=?',[req.providerId]);}res.json({ok:true});}catch{res.status(500).json({error:'No se pudieron actualizar las notificaciones.'});}});
 app.get('/api/provider/events',requireAuth,providerContext,async(req,res)=>{
