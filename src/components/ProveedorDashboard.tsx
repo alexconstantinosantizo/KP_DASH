@@ -91,7 +91,7 @@ export function ProveedorDashboard({
 
   return (
     <div className="min-h-screen bg-[#F3F5F7] text-[#101C2C] md:flex">
-      <aside className="flex w-full flex-col bg-[#101C2C] text-white md:fixed md:inset-y-0 md:w-[260px]">
+      <aside className="kc-provider-sidebar flex w-full flex-col bg-[#101C2C] text-white md:fixed md:inset-y-0 md:w-[260px]">
         <div className="flex items-center gap-3 border-b border-white/10 px-6 py-6">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#16B8A6] text-xl font-black text-[#101C2C]">
             K
