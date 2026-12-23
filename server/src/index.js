@@ -265,7 +265,7 @@ app.get('/api/admin/provider-locations/reconcile-preview',requireAuth,requireRol
   const [[venue]]=await pool.query("SELECT id,name FROM venues WHERE UPPER(name)='ESTADIO BANORTE' AND status='active' LIMIT 1");
   if(!venue)return res.status(404).json({error:'No se encontró Estadio Banorte activo.'});
   const [current]=await pool.query("SELECT id,display_name,zone,location,origin,status FROM provider_locations WHERE provider_id=? AND venue_id=? ORDER BY display_name,id",[providerId,venue.id]);
-  const normalize=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
   const canonicalByKey=new Map();
   for(const name of RK_BANORTE_CANONICAL_LOCATIONS){
    const key=normalize(name);
