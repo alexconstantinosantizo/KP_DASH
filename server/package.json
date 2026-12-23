@@ -7,7 +7,8 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "user:create": "node scripts/create-user.js",
-    "catalog:rk:preview": "node scripts/preview-rk-catalog-reconciliation.js"
+    "catalog:rk:preview": "node scripts/preview-rk-catalog-reconciliation.js",
+    "catalog:rk:inventory": "node scripts/export-rk-location-inventory.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
