@@ -57,6 +57,38 @@ async function ensureBaseRecords(){
   CONSTRAINT fk_provider_locations_provider FOREIGN KEY(provider_id) REFERENCES providers(id),
   CONSTRAINT fk_provider_locations_venue FOREIGN KEY(venue_id) REFERENCES venues(id)
  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS provider_catalog_products(
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  provider_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(220) NOT NULL,
+  normalized_name VARCHAR(220) NOT NULL,
+  description TEXT NULL,
+  price DECIMAL(12,2) NULL,
+  original_price DECIMAL(12,2) NULL,
+  factor DECIMAL(10,3) NULL,
+  category VARCHAR(120) NULL,
+  product_type VARCHAR(120) NULL,
+  ean VARCHAR(80) NULL,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_provider_catalog_product(provider_id,normalized_name),
+  INDEX idx_provider_catalog_products(provider_id,status,name),
+  CONSTRAINT fk_provider_catalog_products_provider FOREIGN KEY(provider_id) REFERENCES providers(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS provider_location_products(
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  provider_location_id BIGINT UNSIGNED NOT NULL,
+  catalog_product_id BIGINT UNSIGNED NOT NULL,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_provider_location_catalog_product(provider_location_id,catalog_product_id),
+  INDEX idx_provider_location_products_location(provider_location_id,status),
+  INDEX idx_provider_location_products_product(catalog_product_id),
+  CONSTRAINT fk_provider_location_products_location FOREIGN KEY(provider_location_id) REFERENCES provider_locations(id) ON DELETE CASCADE,
+  CONSTRAINT fk_provider_location_products_catalog FOREIGN KEY(catalog_product_id) REFERENCES provider_catalog_products(id) ON DELETE CASCADE
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 }
 
 async function seedBanorteRKLocations(){
