@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { apiRequest, type KeepCashUser } from '../lib/api';
 import { MisConcesiones } from './MisConcesiones';
+import { RKConcessionsCatalog } from './RKConcessionsCatalog';
 import { MisEnvios } from './MisEnvios';
 import { MisBorradores } from './MisBorradores';
 import {
@@ -255,7 +256,7 @@ export function ProveedorDashboard({
             </section>
           )}
 
-          {section === 'concesiones' && <MisConcesiones borradorAEditar={borradorAEditar} providerEmail={user.email} />}
+          {section === 'concesiones' && (user.provider_name?.toLowerCase().includes('rk') || user.email.toLowerCase() === 'proveedores.rk@keepcash.com' ? <RKConcessionsCatalog /> : <MisConcesiones borradorAEditar={borradorAEditar} providerEmail={user.email} />)}
 
           {section === 'borradores' && <MisBorradores providerEmail={user.email} onEditar={(id) => { setBorradorAEditar(id); setSection('concesiones'); }} />}
 
