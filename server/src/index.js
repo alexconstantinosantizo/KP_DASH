@@ -91,11 +91,7 @@ async function ensureBaseRecords(){
  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 }
 
-async function seedBanorteRKLocations(){
- const [[provider]]=await pool.query("SELECT id FROM providers WHERE UPPER(name)='RK' AND status='active' LIMIT 1");
- const [[venue]]=await pool.query("SELECT id FROM venues WHERE UPPER(name)='ESTADIO BANORTE' AND status='active' LIMIT 1");
- if(!provider||!venue)return;
- const names=[
+const RK_BANORTE_CANONICAL_LOCATIONS =[
  'MR POP CORN (TUNEL 20 N1)','DELICIOUS FRIDA (TUNEL 22 N1)','PALETAS NESTLE (TUNEL 22 N1)','DULCES TANIA (TUNEL 22 N1)',
  'MR POP CORN (TUNEL 15 N1)','NUESTRA TIERRA (TUNEL 20 CABECERA NORTE)','PIONEROS (COLUMNA 11-ACCESO 3 N2)','TORTUGAS DE POLANCO (COLUMNA 17-ACCESO 6 N2)',
  'QUERIDO BARRIO (COLUMNA 18-ACCESO 6 N2)','MR POP CORN (COLUMNA 22-ACCESO 8 N2)','MR POP CORN (COLUMNA 50-ACCESO 23 N2)','FRIES FACTORY (COLUMNA 55-ACCESO 25 N2)',
@@ -130,6 +126,12 @@ async function seedBanorteRKLocations(){
  'NATHANS EXPLANADA INSURGENTES','LOS PERRINES CORREDOR (COL 19)','PALCOS LOS PERRINES (COL 19)','THE BOSS PALCOS (COL 26)',
  'PALCOS THE BOSS (COL 26)','EL VILSITO (EXPLANADA INSURGENTES)','TERRAZA INTER','PALOMA TEQUILA (EXPLANADA INSURGENTES)','PAPA BOOM (EXPLANADA INSURGENTES)'
  ];
+
+async function seedBanorteRKLocations(){
+ const [[provider]]=await pool.query("SELECT id FROM providers WHERE UPPER(name)='RK' AND status='active' LIMIT 1");
+ const [[venue]]=await pool.query("SELECT id FROM venues WHERE UPPER(name)='ESTADIO BANORTE' AND status='active' LIMIT 1");
+ if(!provider||!venue)return;
+ const names=RK_BANORTE_CANONICAL_LOCATIONS;
  for(const name of names)await pool.query("INSERT IGNORE INTO provider_locations(provider_id,venue_id,display_name,origin,status) VALUES(?,?,?,'keepcash','active')",[provider.id,venue.id,name]);
 }
 
@@ -255,6 +257,39 @@ app.patch('/api/admin/provider-accounts/:id/password',requireAuth,requireRole('k
   await pool.query('DELETE FROM auth_sessions WHERE user_id=?',[id]);
   res.json({ok:true});
  }catch{res.status(500).json({error:'No se pudo restablecer la contraseña.'});}
+});
+app.get('/api/admin/provider-locations/reconcile-preview',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
+ try{
+  const providerId=Number(req.query.providerId);
+  if(!Number.isInteger(providerId)||providerId<=0)return res.status(400).json({error:'providerId inválido.'});
+  const [[venue]]=await pool.query("SELECT id,name FROM venues WHERE UPPER(name)='ESTADIO BANORTE' AND status='active' LIMIT 1");
+  if(!venue)return res.status(404).json({error:'No se encontró Estadio Banorte activo.'});
+  const [current]=await pool.query("SELECT id,display_name,zone,location,origin,status FROM provider_locations WHERE provider_id=? AND venue_id=? ORDER BY display_name,id",[providerId,venue.id]);
+  const normalize=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+  const canonicalByKey=new Map();
+  for(const name of RK_BANORTE_CANONICAL_LOCATIONS){
+   const key=normalize(name);
+   canonicalByKey.set(key,[...(canonicalByKey.get(key)||[]),name]);
+  }
+  const currentByKey=new Map();
+  for(const row of current){
+   const key=normalize(row.display_name);
+   currentByKey.set(key,[...(currentByKey.get(key)||[]),row]);
+  }
+  const keep=[],add=[],deactivate=[],ambiguous=[];
+  for(const [key,names] of canonicalByKey){
+   const matches=currentByKey.get(key)||[];
+   if(names.length>1||matches.length>1)ambiguous.push({canonical_names:names,current_records:matches});
+   else if(matches.length===1)keep.push({canonical_name:names[0],current_record:matches[0]});
+   else add.push(names[0]);
+  }
+  const canonicalKeys=new Set(canonicalByKey.keys());
+  for(const [key,rows] of currentByKey){
+   if(canonicalKeys.has(key))continue;
+   for(const row of rows)deactivate.push(row);
+  }
+  res.json({read_only:true,provider_id:providerId,venue:{id:venue.id,name:venue.name},canonical_count:RK_BANORTE_CANONICAL_LOCATIONS.length,current_count:current.length,counts:{keep:keep.length,add:add.length,deactivate:deactivate.length,ambiguous:ambiguous.length},keep,add,deactivate,ambiguous});
+ }catch(error){console.error('provider-locations reconcile preview',error);res.status(500).json({error:'No se pudo generar la vista previa de concesiones.'});}
 });
 app.get('/api/admin/provider-catalog/migration-preview',requireAuth,requireRole('keepcash_admin'),async(req,res)=>{
  try{
